@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.scaleinformation.ScaleInformationMapper">
+
+    <sql id="selectRecord">
+        SELECT
+        a.id,
+        a.scale_code,
+        a.description,
+        b.warehouse_no,
+        c.name AS warehouse_name,
+        a.day_end_groups,
+        a.creator,
+        a.create_time,
+        a.updater,
+        a.update_time
+        FROM
+        pss_scale_information a
+        JOIN JSON_TABLE(
+        CONCAT('["', REPLACE(a.warehouses, ',', '","'), '"]'),
+        "$[*]" COLUMNS (
+        warehouse_no VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci PATH "$"
+        )
+        ) AS b
+        LEFT JOIN pss_warehouse c ON
+        b.warehouse_no = c.warehouse_no
+        and c.deleted = 0
+        WHERE
+        a.deleted = 0
+        and a.warehouses IS NOT NULL
+        and a.warehouses != ''
+        <if test="query.id != null">
+            AND a.id = #{query.id}
+        </if>
+        <if test="query.scaleCode != null and query.scaleCode != ''">
+            AND a.scale_code like  concat('%',#{query.scaleCode},'%')
+        </if>
+        <if test="query.description != null and query.description != ''">
+            AND a.description like concat('%',#{query.description},'%')
+        </if>
+        <if test="query.warehouseNo != null and query.warehouseNo != ''">
+            AND b.warehouse_no like concat('%',#{query.warehouseNo},'%')
+        </if>
+        <if test="query.warehouseName != null and query.warehouseName != ''">
+            AND c.name like concat('%',#{query.warehouseName},'%')
+        </if>
+        <if test="query.dayEndGroups != null and query.dayEndGroups != ''">
+            AND a.day_end_groups = #{query.dayEndGroups}
+        </if>
+        order by a.update_time desc
+    </sql>
+
+    <select id="selectPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.scaleinformation.vo.ScaleInformationRespVO">
+        <include refid="selectRecord"/>
+    </select>
+
+    <select id="selectWithoutPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.scaleinformation.vo.ScaleInformationRespVO">
+        <include refid="selectRecord"/>
+    </select>
+
+</mapper>

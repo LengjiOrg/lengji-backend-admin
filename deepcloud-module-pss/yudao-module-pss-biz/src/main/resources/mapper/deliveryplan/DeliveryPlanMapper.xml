@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.deliveryplan.DeliveryPlanMapper">
+
+    <select id="selectPageByVo"
+            resultType="cn.iocoder.yudao.module.pss.dal.dataobject.deliveryplan.DeliveryPlanDO">
+        SELECT a.*
+        FROM pss_delivery_plan a
+        LEFT JOIN system_users b on a.creator = b.id
+        WHERE a.deleted = 0
+        <if test="query.customStartTime != null and query.customStartTime != '' and query.customEndTime != null and query.customEndTime != ''">
+            AND a.custom_time &gt;= #{query.customStartTime} and a.custom_time &lt;= #{query.customEndTime}
+        </if>
+        <if test="query.receiptNo != null and query.receiptNo != ''">
+            AND a.receipt_no like CONCAT('%', #{query.receiptNo}, '%')
+        </if>
+        <if test="query.notes != null and query.notes != ''">
+            AND a.notes LIKE CONCAT('%', #{query.notes}, '%')
+        </if>
+        <if test="query.state != null">
+            AND a.state = #{query.state}
+        </if>
+        <if test="query.creator != null and query.creator != ''">
+            AND b.nickname LIKE CONCAT('%', #{query.creator}, '%')
+        </if>
+        ORDER BY a.state ASC, a.custom_time desc, a.create_time ASC
+    </select>
+</mapper>

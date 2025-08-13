@@ -1,0 +1,114 @@
+stages:          # List of stages for jobs, and their order of execution
+  - build
+  - deploy
+
+build-job:       # This job runs in the build stage, which runs first.
+  stage: build
+  tags: [mvn]
+  script:
+    - mvn clean package -DskipTests=true
+    - docker build -f deepcloud-module-pss/yudao-module-pss-biz/Dockerfile --build-arg MY_ENV_VAR=dev -t lengji.com/yudao-pss:1.0 deepcloud-module-pss/yudao-module-pss-biz
+    - docker build -f deepcloud-gateway/Dockerfile --build-arg MY_ENV_VAR=dev -t lengji.com/yudao-gateway:1.0 deepcloud-gateway
+    - docker build -f deepcloud-module-system/yudao-module-system-biz/Dockerfile --build-arg MY_ENV_VAR=dev -t lengji.com/yudao-system:1.0 deepcloud-module-system/yudao-module-system-biz
+    - docker build -f deepcloud-module-infra/yudao-module-infra-biz/Dockerfile --build-arg MY_ENV_VAR=dev -t lengji.com/yudao-infra:1.0 deepcloud-module-infra/yudao-module-infra-biz
+    - docker build -f deepcloud-module-bpm/yudao-module-bpm-biz/Dockerfile --build-arg MY_ENV_VAR=dev -t lengji.com/yudao-bpm:1.0 deepcloud-module-bpm/yudao-module-bpm-biz
+    - docker build -f deepcloud-module-erp/yudao-module-erp-biz/Dockerfile --build-arg MY_ENV_VAR=dev -t lengji.com/yudao-erp:1.0 deepcloud-module-erp/yudao-module-erp-biz
+    - docker build -f deepcloud-module-report/yudao-module-report-biz/Dockerfile --build-arg MY_ENV_VAR=dev -t lengji.com/yudao-report:1.0 deepcloud-module-report/yudao-module-report-biz
+    
+deploy-pss:      # This job runs in the deploy stage.
+  stage: deploy  # It only runs when *both* jobs in the test stage complete successfully.
+  tags: [mvn]
+  script:
+    - docker push lengji.com/yudao-pss:1.0
+    - ssh root@192.168.5.56 "docker service update --image lengji.com/yudao-pss:1.0 deepcloud_pss"
+  
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+      changes:
+        - "deepcloud-module-pss/**/*"
+      when: on_success
+    - when: never
+
+deploy-gateway:      # This job runs in the deploy stage.
+  stage: deploy  # It only runs when *both* jobs in the test stage complete successfully.
+  tags: [mvn]
+  script:
+    - docker push lengji.com/yudao-gateway:1.0
+    - ssh root@192.168.5.56 "docker service update --image lengji.com/yudao-gateway:1.0 deepcloud_gateway"
+  
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+      changes:
+        - "deepcloud-gateway/**/*"
+      when: on_success
+    - when: never
+
+deploy-system:      # This job runs in the deploy stage.
+  stage: deploy  # It only runs when *both* jobs in the test stage complete successfully.
+  tags: [mvn]
+  script:
+    - docker push lengji.com/yudao-system:1.0
+    - ssh root@192.168.5.56 "docker service update --image lengji.com/yudao-system:1.0 deepcloud_system"
+  
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+      changes:
+        - "deepcloud-module-system/**/*"
+      when: on_success
+    - when: never
+
+deploy-infra:      # This job runs in the deploy stage.
+  stage: deploy  # It only runs when *both* jobs in the test stage complete successfully.
+  tags: [mvn]
+  script:
+    - docker push lengji.com/yudao-infra:1.0
+    - ssh root@192.168.5.56 "docker service update --image lengji.com/yudao-infra:1.0 deepcloud_infra"
+  
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+      changes:
+        - "deepcloud-module-infra/**/*"
+      when: on_success
+    - when: never
+
+deploy-bpm:      # This job runs in the deploy stage.
+  stage: deploy  # It only runs when *both* jobs in the test stage complete successfully.
+  tags: [mvn]
+  script:
+    - docker push lengji.com/yudao-bpm:1.0
+    - ssh root@192.168.5.56 "docker service update --image lengji.com/yudao-bpm:1.0 deepcloud_bpm"
+  
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+      changes:
+        - "deepcloud-module-bpm/**/*"
+      when: on_success
+    - when: never
+
+deploy-erp:      # This job runs in the deploy stage.
+  stage: deploy  # It only runs when *both* jobs in the test stage complete successfully.
+  tags: [mvn]
+  script:
+    - docker push lengji.com/yudao-erp:1.0
+    - ssh root@192.168.5.56 "docker service update --image lengji.com/yudao-erp:1.0 deepcloud_erp"
+  
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+      changes:
+        - "deepcloud-module-erp/**/*"
+      when: on_success
+    - when: never
+
+deploy-report:      # This job runs in the deploy stage.
+  stage: deploy  # It only runs when *both* jobs in the test stage complete successfully.
+  tags: [mvn]
+  script:
+    - docker push lengji.com/yudao-report:1.0
+    - ssh root@192.168.5.56 "docker service update --image lengji.com/yudao-report:1.0 deepcloud_report"
+  
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "dev"'
+      changes:
+        - "deepcloud-module-report/**/*"
+      when: on_success
+    - when: never

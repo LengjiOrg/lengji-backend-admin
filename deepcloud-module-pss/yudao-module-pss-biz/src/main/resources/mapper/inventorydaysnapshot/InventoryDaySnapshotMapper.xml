@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.inventorydaysnapshot.InventoryDaySnapshotMapper">
+
+    <sql id="selectRecord">
+        select
+        *
+        from
+        (
+        select
+        distinct
+        a.id,
+        a.end_date,
+        a.material_code,
+        b.name as material_name,
+        e.materialQuantity,
+        e.materialPiecesQty,
+        a.warehouse_no,
+        d.name as warehouse_name,
+        a.operation_time,
+        f.warehouseQuantity,
+        f.warehousePiecesQty,
+        a.batch_num,
+        c.batch_index,
+        c.brand,
+        c.model,
+        c.spec,
+        c.origin,
+        a.quantity,
+        b.unit_name,
+        a.pieces_qty,
+        b.pieces_unit_name,
+        a.actual_quantity,
+        a.actual_pieces_qty,
+        a.modify_flag
+        from
+        pss_inventory_day_snapshot a
+        left join pss_material b on
+        a.material_code = b.code
+        and b.deleted = 0
+        left join pss_purchase_delivery c on
+        a.batch_num = c.batch_num
+        and a.material_code = c.material_code
+        and c.deleted = 0
+        left join pss_warehouse d on
+        a.warehouse_no = d.warehouse_no
+        and d.deleted = 0
+        left join (
+        select
+        material_code,
+        sum(quantity) as materialQuantity,
+        sum(pieces_qty) as materialPiecesQty
+        from
+        pss_inventory_day_snapshot
+        where
+        deleted = 0
+        <if test="query.endDate != null and query.endDate != ''">
+            AND end_date = #{query.endDate}
+        </if>
+        group by
+        material_code) e on
+        a.material_code = e.material_code
+        left join (
+        select
+        material_code,
+        warehouse_no,
+        sum(quantity) as warehouseQuantity,
+        sum(pieces_qty) as warehousePiecesQty
+        from
+        pss_inventory_day_snapshot
+        where
+        deleted = 0
+        <if test="query.endDate != null and query.endDate != ''">
+            AND end_date = #{query.endDate}
+        </if>
+        group by
+        material_code,
+        warehouse_no) f on
+        a.material_code = f.material_code
+        and a.warehouse_no = f.warehouse_no
+        where
+        a.deleted = 0
+        and b.batch_enable = 1
+        union
+        select
+        distinct
+        a.id,
+        a.end_date,
+        a.material_code,
+        b.name as material_name,
+        e.materialQuantity,
+        e.materialPiecesQty,
+        a.warehouse_no,
+        d.name as warehouse_name,
+        a.operation_time,
+        f.warehouseQuantity,
+        f.warehousePiecesQty,
+        a.batch_num,
+        null as batch_index,
+        null as brand,
+        null as model,
+        null as spec,
+        null as origin,
+        a.quantity,
+        b.unit_name,
+        a.pieces_qty,
+        b.pieces_unit_name,
+        a.actual_quantity,
+        a.actual_pieces_qty,
+        a.modify_flag
+        from
+        pss_inventory_day_snapshot a
+        left join pss_material b on
+        a.material_code = b.code
+        and b.deleted = 0
+        left join pss_warehouse d on
+        a.warehouse_no = d.warehouse_no
+        and d.deleted = 0
+        left join (
+        select
+        material_code,
+        sum(quantity) as materialQuantity,
+        sum(pieces_qty) as materialPiecesQty
+        from
+        pss_inventory_day_snapshot
+        where
+        deleted = 0
+        <if test="query.endDate != null and query.endDate != ''">
+            AND end_date = #{query.endDate}
+        </if>
+        group by
+        material_code) e on
+        a.material_code = e.material_code
+        left join (
+        select
+        material_code,
+        warehouse_no,
+        sum(quantity) as warehouseQuantity,
+        sum(pieces_qty) as warehousePiecesQty
+        from
+        pss_inventory_day_snapshot
+        where
+        deleted = 0
+        <if test="query.endDate != null and query.endDate != ''">
+            AND end_date = #{query.endDate}
+        </if>
+        group by
+        material_code,
+        warehouse_no) f on
+        a.material_code = f.material_code
+        and a.warehouse_no = f.warehouse_no
+        where
+        a.deleted = 0
+        and b.batch_enable = 0) t
+        where 1 = 1
+        <if test="query.warehouseNo != null and query.warehouseNo != ''">
+            AND t.warehouse_no = #{query.warehouseNo}
+        </if>
+        <if test="query.endDate != null and query.endDate != ''">
+            AND t.end_date = #{query.endDate}
+        </if>
+        <if test="query.materialCode != null and query.materialCode != ''">
+            AND t.material_code like CONCAT('%', #{query.materialCode}, '%')
+        </if>
+        <if test="query.materialName != null and query.materialName != ''">
+            AND t.material_name like CONCAT('%', #{query.materialName}, '%')
+        </if>
+        <if test="query.batchNum != null and query.batchNum != ''">
+            AND t.batch_num like CONCAT('%', #{query.batchNum}, '%')
+        </if>
+        <if test="query.brand != null and query.brand != ''">
+            AND t.brand LIKE CONCAT('%', #{query.brand}, '%')
+        </if>
+        <if test="query.model != null and query.model != ''">
+            AND t.model LIKE CONCAT('%', #{query.model}, '%')
+        </if>
+        <if test="query.spec != null and query.spec != ''">
+            AND t.spec LIKE CONCAT('%', #{query.spec}, '%')
+        </if>
+        <if test="query.origin != null and query.origin != ''">
+            AND t.origin LIKE CONCAT('%', #{query.origin}, '%')
+        </if>
+        ORDER BY t.material_code
+    </sql>
+
+    <select id="selectByInfo" resultType="cn.iocoder.yudao.module.pss.controller.admin.inventorydaysnapshot.vo.InventoryDayCountDetailsRespVO">
+        <include refid="selectRecord"/>
+    </select>
+
+</mapper>

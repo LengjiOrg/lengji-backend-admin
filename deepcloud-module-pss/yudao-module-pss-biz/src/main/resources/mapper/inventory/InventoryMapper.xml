@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.inventory.InventoryMapper">
+
+    <select id="getInventoryList" resultType="cn.iocoder.yudao.module.pss.controller.admin.inventory.vo.InventoryRespVO">
+        select
+        *
+        from
+        (
+        select
+        a.id,
+        a.material_code,
+        f.name as materialName,
+        f.alias,
+        f.classification,
+        j.materialTotalQuantity,
+        j.materialTotalPiecesQty,
+        a.warehouse_no,
+        g.name as warehouseName,
+        k.warehouseTotalQuantity,
+        k.warehouseTotalPiecesQty,
+        a.batch_num,
+        e.batch_index,
+        b.purchase_order_no AS purchaseOrderNo,
+        b.delivery_no AS deliveryNo,
+        d.supplier_code AS supplierCode,
+        h.name AS supplierName,
+        c.manufacturer_code AS manufacturerCode,
+        i.name AS manufacturerName,
+        b.brand,
+        b.model,
+        b.spec,
+        b.origin,
+        a.quantity,
+        f.unit_name,
+        a.pieces_qty,
+        f.pieces_unit_name,
+        DATEDIFF(curdate(), b.delivery_date) AS stockAge,
+        c.quantity AS purchaseQuantity,
+        c.pieces_qty AS purchasePiecesQty,
+        b.actual_qty AS actualQty,
+        b.actual_pieces_qty AS actualPiecesQty,
+        b.delivery_date AS deliveryDate,
+        b.warehouse_no AS deliveryWarehouseNo,
+        l.name AS deliveryWarehouseName,
+        b.store_status AS storeStatus
+        from
+        pss_inventory a
+        left join pss_purchase_delivery b on
+        a.material_code = b.material_code
+        and a.batch_num = b.batch_num
+        and b.deleted = 0
+        left join pss_purchase_order_details c on
+        b.purchase_order_no = c.order_no
+        and b.material_code = c.material_code
+        and c.deleted = 0
+        left join pss_purchase_order d on
+        c.order_no = d.order_no
+        and d.deleted = 0
+        left join pss_material_batch_info e on
+        a.material_code = e.material_code
+        and a.batch_num = e.batch_num
+        and e.deleted = 0
+        left join pss_material f on
+        a.material_code = f.code
+        and f.deleted = 0
+        left join pss_warehouse g on
+        a.warehouse_no = g.warehouse_no
+        and g.deleted = 0
+        left join pss_supplier h on
+        d.supplier_code = h.code
+        and h.deleted = 0
+        left join pss_supplier i on
+        c.manufacturer_code = i.code
+        and i.deleted = 0
+        left join (
+        select
+        material_code,
+        sum(quantity) as materialTotalQuantity ,
+        sum(pieces_qty) as materialTotalPiecesQty
+        from
+        pss_inventory
+        where
+        deleted = 0
+        group by
+        material_code) j
+        on
+        a.material_code = j.material_code
+        left join (
+        select
+        material_code,
+        warehouse_no ,
+        sum(quantity) as warehouseTotalQuantity ,
+        sum(pieces_qty) as warehouseTotalPiecesQty
+        from
+        pss_inventory
+        where
+        deleted = 0
+        group by
+        material_code,
+        warehouse_no) k
+        on
+        a.material_code = k.material_code
+        and a.warehouse_no = k.warehouse_no
+        left join pss_warehouse l on
+        b.warehouse_no = l.warehouse_no
+        and l.deleted = 0
+        where
+        a.deleted = 0
+        and f.batch_enable = '1'
+        UNION
+        select
+        a.id,
+        a.material_code,
+        b.name as materialName,
+        b.alias,
+        b.classification,
+        d.materialTotalQuantity,
+        d.materialTotalPiecesQty,
+        a.warehouse_no,
+        c.name as warehouseName,
+        e.warehouseTotalQuantity,
+        e.warehouseTotalPiecesQty,
+        a.batch_num,
+        NULL AS batchIndex,
+        NULL AS purchaseOrderNo,
+        NULL AS deliveryNo,
+        NULL AS supplierCode,
+        NULL AS supplierName,
+        NULL AS manufacturerCode,
+        NULL AS manufacturerName,
+        NULL AS brand,
+        NULL AS model,
+        NULL AS spec,
+        NULL AS origin,
+        a.quantity,
+        b.unit_name,
+        a.pieces_qty,
+        b.pieces_unit_name,
+        NULL AS stockAge,
+        NULL AS purchaseQuantity,
+        NULL AS purchasePiecesQty,
+        NULL AS actualQty,
+        NULL AS actualPiecesQty,
+        NULL AS deliveryDate,
+        NULL AS deliveryWarehouseNo,
+        NULL AS deliveryWarehouseName,
+        NULL AS storeStatus
+        from
+        pss_inventory a
+        left join pss_material b on
+        a.material_code = b.code
+        and b.deleted = 0
+        left join pss_warehouse c on
+        a.warehouse_no = c.warehouse_no
+        and c.deleted = 0
+        left join (
+        select
+        material_code,
+        sum(quantity) as materialTotalQuantity ,
+        sum(pieces_qty) as materialTotalPiecesQty
+        from
+        pss_inventory
+        where
+        deleted = 0
+        group by
+        material_code) d
+        on
+        a.material_code = d.material_code
+        left join (
+        select
+        material_code,
+        warehouse_no ,
+        sum(quantity) as warehouseTotalQuantity ,
+        sum(pieces_qty) as warehouseTotalPiecesQty
+        from
+        pss_inventory
+        where
+        deleted = 0
+        group by
+        material_code,
+        warehouse_no) e
+        on
+        a.material_code = e.material_code
+        and a.warehouse_no = e.warehouse_no
+        where
+        a.deleted = 0
+        and b.batch_enable = '0') t
+        where 1 = 1
+        <if test="query.id != null">
+            AND t.id = #{query.id}
+        </if>
+        <if test="query.classificationList != null and query.classificationList.size() > 0">
+            AND t.classification in
+            <foreach collection="query.classificationList" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.materialCode != null and query.materialCode != ''">
+            AND t.material_code like CONCAT('%', #{query.materialCode}, '%')
+        </if>
+        <if test="query.materialName != null and query.materialName != ''">
+            AND t.materialName like CONCAT('%', #{query.materialName}, '%')
+        </if>
+        <if test="query.warehouseNo != null and query.warehouseNo != ''">
+            AND t.warehouse_no like CONCAT('%', #{query.warehouseNo}, '%')
+        </if>
+        <if test="query.warehouseNoList != null and query.warehouseNoList.size() > 0">
+            AND t.warehouse_no in
+            <foreach collection="query.warehouseNoList" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.warehouseName != null and query.warehouseName != ''">
+            AND t.warehouseName like CONCAT('%', #{query.warehouseName}, '%')
+        </if>
+        <if test="query.batchNum != null and query.batchNum != ''">
+            AND t.batch_num like CONCAT('%', #{query.batchNum}, '%')
+        </if>
+        <if test="query.batchNumList != null and query.batchNumList.size() > 0">
+            AND t.batch_num in
+            <foreach collection="query.batchNumList" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.purchaseOrderNo != null and query.purchaseOrderNo != ''">
+            AND t.purchaseOrderNo like CONCAT('%', #{query.purchaseOrderNo}, '%')
+        </if>
+        <if test="query.deliveryNo != null and query.deliveryNo != ''">
+            AND t..deliveryNo like CONCAT('%', #{query.deliveryNo}, '%')
+        </if>
+        <if test="query.supplierCode != null and query.supplierCode != ''">
+            AND t.supplierCode like CONCAT('%', #{query.supplierCode}, '%')
+        </if>
+        <if test="query.supplierName != null and query.supplierName != ''">
+            AND t.supplierName like CONCAT('%', #{query.supplierName}, '%')
+        </if>
+        <if test="query.manufacturerCode != null and query.manufacturerCode != ''">
+            AND t.manufacturerCode like CONCAT('%', #{query.manufacturerCode}, '%')
+        </if>
+        <if test="query.manufacturerName != null and query.manufacturerName != ''">
+            AND t.manufacturerName like CONCAT('%', #{query.manufacturerName}, '%')
+        </if>
+        <if test="query.brand != null and query.brand != ''">
+            AND t.brand like CONCAT('%', #{query.brand}, '%')
+        </if>
+        <if test="query.model != null and query.model != ''">
+            AND t.model like CONCAT('%', #{query.model}, '%')
+        </if>
+        <if test="query.spec != null and query.spec != ''">
+            AND t.spec like CONCAT('%', #{query.spec}, '%')
+        </if>
+        <if test="query.origin != null and query.origin != ''">
+            AND t.origin like CONCAT('%', #{query.origin}, '%')
+        </if>
+        order by
+        material_code,
+        warehouse_no,
+        batch_index
+    </select>
+</mapper>

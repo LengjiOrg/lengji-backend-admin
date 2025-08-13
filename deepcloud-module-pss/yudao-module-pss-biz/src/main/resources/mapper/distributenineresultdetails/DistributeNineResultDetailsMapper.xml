@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.distributenineresultdetails.DistributeNineResultDetailsMapper">
+
+    <select id="selectNineResultDetailsSummary" resultType="cn.iocoder.yudao.module.pss.controller.admin.distributeresult.vo.DistributeResultScaleSummaryRespVO">
+        select
+        b.scale_sort,
+        a.product_code,
+        b.product_name,
+        a.lineNo,
+        a.planQty,
+        a.orderQty
+        from
+        (
+        SELECT
+        b.product_code,
+        a.branch_line as lineNo,
+        sum(COALESCE(b.nine_plan, 0)) AS planQty,
+        sum(COALESCE(b.total_order, 0)) AS orderQty
+        FROM
+        pss_distribute_line a
+        LEFT JOIN pss_distribute_nine_result_details b ON
+        a.store_code = b.store_code
+        AND b.deleted = 0
+        LEFT JOIN pss_distribute_nine_result c ON
+        b.result_no = c.result_no
+        AND c.deleted = 0
+        where
+        a.deleted = 0
+        and b.nine_plan > 0
+        and a.type = #{type}
+        and c.result_date = #{resultDate}
+        <if test="branchLineList != null and branchLineList.size() > 0">
+            AND a.branch_line in
+            <foreach collection="branchLineList" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="storeCodeList != null and storeCodeList.size() > 0">
+            AND a.store_code in
+            <foreach collection="storeCodeList" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        group by
+        b.product_code,
+        a.branch_line) a
+        left join pss_product_info b on
+        a.product_code = b.product_code
+        and b.deleted = 0
+        order by
+        b.scale_sort,
+        a.lineNo
+    </select>
+
+    <select id="selectNineDistributeDetails" resultType="cn.iocoder.yudao.module.pss.controller.admin.distributeresult.vo.DistributeResultDetailsScaleRespVO">
+        SELECT
+        distinct
+        c.id,
+        a.type,
+        d.result_date,
+        a.branch_line,
+        a.delivery_no,
+        a.store_code,
+        b.store_name,
+        c.product_code,
+        e.product_name,
+        COALESCE(c.nine_plan, 0) AS planQty,
+        COALESCE(c.total_order, 0) AS orderQty,
+        COALESCE(c.morning_actual_weight, 0) AS morningActualWeight,
+        COALESCE(c.nine_actual_weight, 0) AS nineActualWeight
+        FROM
+        pss_distribute_line a
+        LEFT JOIN pss_store_info b ON
+        a.store_code = b.store_code
+        AND b.deleted = 0
+        LEFT JOIN pss_distribute_nine_result_details c ON
+        a.store_code = c.store_code
+        AND c.deleted = 0
+        LEFT JOIN pss_distribute_nine_result d ON
+        c.result_no = d.result_no
+        AND d.deleted = 0
+        LEFT JOIN pss_product_info e ON
+        c.product_code = e.product_code
+        AND e.deleted = 0
+        where
+        a.deleted = 0
+        and c.product_code is not null
+        and c.nine_plan > 0
+        <if test="type != null and type != ''">
+            and a.type = #{type}
+        </if>
+        <if test="resultDate != null and resultDate != ''">
+            and d.result_date = #{resultDate}
+        </if>
+        <if test="productCode != null and productCode != ''">
+            and c.product_code = #{productCode}
+        </if>
+        <if test="branchLineList != null and branchLineList.size() > 0">
+            AND a.branch_line in
+            <foreach collection="branchLineList" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="productCodeList != null and productCodeList.size() > 0 ">
+            and c.product_code in
+            <foreach collection="productCodeList" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        ORDER BY
+        a.delivery_no
+    </select>
+
+    <select id="selectNineProductStoreInfo" resultType="cn.iocoder.yudao.module.pss.controller.admin.distributeresult.vo.DistributeResultStoreInfoVO">
+        SELECT
+        distinct
+        a.store_code,
+        b.product_code,
+        a.branch_line as lineNo,
+        COALESCE(b.morning_actual_weight, 0) AS morningActualWeight,
+        COALESCE(b.nine_actual_weight, 0) AS nineActualWeight
+        FROM
+        pss_distribute_line a
+        LEFT JOIN pss_distribute_nine_result_details b ON
+        a.store_code = b.store_code
+        AND b.deleted = 0
+        LEFT JOIN pss_distribute_nine_result c ON
+        b.result_no = c.result_no
+        AND c.deleted = 0
+        where
+        a.deleted = 0
+        and b.nine_plan > 0
+        <if test="branchLineList != null and branchLineList.size() > 0">
+            AND a.branch_line in
+            <foreach collection="branchLineList" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="storeCodeList != null and storeCodeList.size() > 0">
+            AND a.store_code in
+            <foreach collection="storeCodeList" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="type != null and type != ''">
+            and a.type = #{type}
+        </if>
+        <if test="resultDate != null and resultDate != ''">
+            and c.result_date = #{resultDate}
+        </if>
+    </select>
+
+    <select id="selectNineDistributeResultDiff" resultType="cn.iocoder.yudao.module.pss.controller.admin.distributecheck.vo.DistributeResultDiffRespVO">
+        select
+        a.product_code,
+        c.product_name,
+        a.store_code,
+        d.store_name,
+        COALESCE(a.morning_plan_include_order - a.morning_actual_weight, 0) AS morningQuantityDiff,
+        COALESCE(a.nine_plan - a.nine_actual_weight, 0) AS nineQuantityDiff
+        from pss_distribute_nine_result_details a
+        left join pss_distribute_nine_result b on
+        a.result_no = b.result_no
+        and b.deleted = 0
+        left join pss_product_info c on
+        a.product_code = c.product_code
+        and c.deleted = 0
+        left join pss_store_info d on
+        a.store_code = d.store_code
+        and d.deleted = 0
+        where
+        a.deleted = 0
+        and c.product_code is not null
+        <if test="resultDate != null and resultDate != ''">
+            and b.result_date = #{resultDate}
+        </if>
+        <if test="productInfo != null and productInfo != ''">
+            and (c.product_name like concat('%',#{productInfo},'%') or c.product_code like concat('%',#{productInfo},'%'))
+        </if>
+        <if test="storeInfo != null and storeInfo != ''">
+            and (d.store_name like concat('%',#{storeInfo},'%') or d.store_code like concat('%',#{storeInfo},'%'))
+        </if>
+        order by
+        a.product_code,
+        a.store_code
+    </select>
+
+    <select id="selectDistributeCheckStoreInfo" resultType="cn.iocoder.yudao.module.pss.controller.admin.distributecheck.vo.DistributeCheckScaleStoreInfoVO">
+        SELECT
+        c.type,
+        a.store_code,
+        b.store_name,
+        c.branch_line,
+        c.delivery_no,
+        sum(a.morning_actual_weight) as totalWeight
+        FROM
+        pss_distribute_nine_result_details a
+        left join pss_store_info b on
+        a.store_code = b.store_code
+        and b.deleted = 0
+        left join pss_distribute_line c on
+        a.store_code = c.store_code
+        and c.type = 1
+        and c.deleted = 0
+        left join pss_product_info d on
+        a.product_code = d.product_code
+        and d.deleted = 0
+        where
+        a.deleted = 0
+        and a.morning_is_sort = 1
+        and d.product_check = 1
+        and a.result_no = #{resultNo}
+        and c.type is not null
+        group by
+        a.store_code,
+        b.store_name,
+        c.branch_line,
+        c.delivery_no
+
+        union
+
+        SELECT
+        c.type,
+        a.store_code,
+        b.store_name,
+        c.branch_line,
+        c.delivery_no,
+        sum(a.morning_actual_weight) as totalWeight
+        FROM
+        pss_distribute_nine_result_details a
+        left join pss_store_info b on
+        a.store_code = b.store_code
+        and b.deleted = 0
+        left join pss_distribute_line c on
+        a.store_code = c.store_code
+        and c.type = 2
+        and c.deleted = 0
+        left join pss_product_info d on
+        a.product_code = d.product_code
+        and d.deleted = 0
+        where
+        a.deleted = 0
+        and a.morning_is_sort = 1
+        and d.product_check = 1
+        and a.result_no = #{resultNo}
+        and c.type is not null
+        group by
+        a.store_code,
+        b.store_name,
+        c.branch_line,
+        c.delivery_no
+
+        union
+
+        SELECT
+        c.type,
+        a.store_code,
+        b.store_name,
+        c.branch_line,
+        c.delivery_no,
+        sum(a.nine_actual_weight) as totalWeight
+        FROM
+        pss_distribute_nine_result_details a
+        left join pss_store_info b on
+        a.store_code = b.store_code
+        and b.deleted = 0
+        left join pss_distribute_line c on
+        a.store_code = c.store_code
+        and c.type = 4
+        and c.deleted = 0
+        left join pss_product_info d on
+        a.product_code = d.product_code
+        and d.deleted = 0
+        where
+        a.deleted = 0
+        and a.nine_is_sort = 1
+        and d.product_check = 1
+        and a.result_no = #{resultNo}
+        and c.type is not null
+        group by
+        a.store_code,
+        b.store_name,
+        c.branch_line,
+        c.delivery_no
+        order by
+        type,
+        store_code,
+        branch_line,
+        delivery_no
+    </select>
+
+    <select id="calculateDistributeBox" resultType="cn.iocoder.yudao.module.pss.controller.admin.distributeline.vo.DistributeBoxRespVO">
+        SELECT
+        a.type,
+        a.depart_sort,
+        b.store_code,
+        d.store_name,
+        SUM(CASE
+        WHEN b.product_code NOT IN (
+        '11101000', '11101100', '11102000', '11103000', '11103100',
+        '11104000', '11105000', '11106000', '11107000', '11108000',
+        '11109000', '11110000', '11111000', '11112000', '11112100',
+        '11201000', '10802000', '10803000', '10804000'
+        ) THEN b.morning_plan_include_order
+        ELSE 0
+        END) AS distributeWeight,
+        SUM(CASE
+        WHEN b.product_code = '10802000' THEN b.morning_plan_include_order
+        ELSE 0
+        END) AS greenBeansWeight
+        FROM
+        pss_distribute_line a
+        LEFT JOIN pss_distribute_nine_result_details b ON
+        a.store_code = b.store_code
+        AND b.deleted = 0
+        LEFT JOIN pss_distribute_morning_result c ON
+        b.result_no = c.result_no
+        AND c.deleted = 0
+        LEFT JOIN pss_store_info d ON
+        b.store_code = d.store_code
+        and d.deleted = 0
+        WHERE
+        a.deleted = 0
+        and a.type = #{type}
+        and c.result_date = #{resultDate}
+        GROUP BY
+        a.type,
+        a.depart_sort,
+        b.store_code,
+        d.store_name
+        order by
+        a.depart_sort,
+        b.store_code
+    </select>
+</mapper>

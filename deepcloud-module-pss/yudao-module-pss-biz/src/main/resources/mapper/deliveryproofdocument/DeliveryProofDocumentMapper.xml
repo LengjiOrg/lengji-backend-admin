@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.deliveryproofdocument.DeliveryProofDocumentMapper">
+
+    <sql id="selectRecord">
+        SELECT
+        t.id,
+        t.delivery_no,
+        t.purchase_order_no,
+        t.status,
+        t.audit_status,
+        t.process_instance_id,
+        t.origin_process_instance_id,
+        t.proof_attachment,
+        t2.supplier_code,
+        s1.name AS supplierName,
+        s1.id AS supplierId,
+        t1.material_code,
+        t4.name AS materialName,
+        t1.batch_num,
+        t1.batch_index,
+        t.fresh_type,
+        t.origin_type,
+        t3.manufacturer_code,
+        s2.name AS manufacturerName,
+        s2.id AS manufacturerId,
+        t1.brand,
+        t1.spec,
+        t1.model,
+        t1.origin,
+        t.create_time,
+        t.update_time,
+        t.creator,
+        t.updater
+        FROM
+        pss_delivery_proof_document t
+        LEFT JOIN pss_purchase_delivery t1 ON
+        (t1.delivery_no = t.delivery_no
+        AND t1.deleted = 0)
+        LEFT JOIN pss_purchase_order t2 ON
+        (t2.order_no = t1.purchase_order_no
+        AND t2.deleted = 0)
+        LEFT JOIN pss_purchase_order_details t3 ON
+        (t3.order_no = t1.purchase_order_no
+        AND t3.material_code = t1.material_code
+        AND t3.deleted = 0)
+        LEFT JOIN pss_material t4 ON
+        (t4.code = t1.material_code
+        AND t4.deleted = 0)
+        LEFT JOIN pss_supplier s1 ON
+        (s1.code = t2.supplier_code
+        AND s1.deleted = 0)
+        LEFT JOIN pss_supplier s2 ON
+        (s2.code = t3.manufacturer_code
+        AND s2.deleted = 0)
+        WHERE
+        t.deleted = 0
+        <!-- 筛选条件 -->
+        <if test="query.id != null">
+            AND t.id = #{query.id}
+        </if>
+        <if test="query.deliveryNo != null and query.deliveryNo != ''">
+            AND t.delivery_no LIKE CONCAT('%', #{query.deliveryNo}, '%')
+        </if>
+        <if test="query.purchaseOrderNo != null and query.purchaseOrderNo != ''">
+            AND t.purchase_order_no LIKE CONCAT('%', #{query.purchaseOrderNo}, '%')
+        </if>
+        <if test="query.status != null">
+            AND t.status = #{query.status}
+        </if>
+        <if test="query.auditStatus != null">
+            AND t.audit_status = #{query.auditStatus}
+        </if>
+        <if test="query.supplierCode != null and query.supplierCode != ''">
+            AND t2.supplier_code LIKE CONCAT('%', #{query.supplierCode}, '%')
+        </if>
+        <if test="query.materialCode != null and query.materialCode != ''">
+            AND t1.material_code LIKE CONCAT('%', #{query.materialCode}, '%')
+        </if>
+        <if test="query.batchNum != null and query.batchNum != ''">
+            AND t1.batch_num LIKE CONCAT('%', #{query.batchNum}, '%')
+        </if>
+        <if test="query.freshType != null and query.freshType != ''">
+            AND t.fresh_type = #{query.freshType}
+        </if>
+        <if test="query.originType != null and query.originType != ''">
+            AND t.origin_type = #{query.originType}
+        </if>
+        <if test="query.manufacturerCode != null and query.manufacturerCode != ''">
+            AND t3.manufacturer_code LIKE CONCAT('%', #{query.manufacturerCode}, '%')
+        </if>
+        <if test="query.brand != null and query.brand != ''">
+            AND t1.brand LIKE CONCAT('%', #{query.brand}, '%')
+        </if>
+        <if test="query.spec != null and query.spec != ''">
+            AND t1.spec LIKE CONCAT('%', #{query.spec}, '%')
+        </if>
+        <if test="query.model != null and query.model != ''">
+            AND t1.model LIKE CONCAT('%', #{query.model}, '%')
+        </if>
+        <if test="query.origin != null and query.origin != ''">
+            AND t1.origin LIKE CONCAT('%', #{query.origin}, '%')
+        </if>
+        <if test="query.materialName != null and query.materialName != ''">
+            AND t4.name LIKE CONCAT('%', #{query.materialName}, '%')
+        </if>
+        <if test="query.supplierName != null and query.supplierName != ''">
+            AND s1.name LIKE CONCAT('%', #{query.supplierName}, '%')
+        </if>
+        <if test="query.manufacturerName != null and query.manufacturerName != ''">
+            AND s2.name LIKE CONCAT('%', #{query.manufacturerName}, '%')
+        </if>
+        ORDER BY
+        t.id DESC
+    </sql>
+
+    <select id="selectPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.deliveryproofdocument.vo.DeliveryProofDocumentRespVO">
+        <include refid="selectRecord"/>
+    </select>
+
+    <select id="selectWithoutPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.deliveryproofdocument.vo.DeliveryProofDocumentRespVO">
+        <include refid="selectRecord"/>
+    </select>
+</mapper>

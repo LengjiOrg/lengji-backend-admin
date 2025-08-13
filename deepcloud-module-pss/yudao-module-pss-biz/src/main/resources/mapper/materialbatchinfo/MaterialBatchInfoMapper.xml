@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.materialbatchinfo.MaterialBatchInfoMapper">
+
+    <select id="getBatchIndexList" resultType="java.lang.Integer">
+        SELECT batch_index FROM pss_material_batch_info WHERE material_code = #{materialCode} and is_active = 0 and deleted = 0 order by batch_index
+    </select>
+</mapper>

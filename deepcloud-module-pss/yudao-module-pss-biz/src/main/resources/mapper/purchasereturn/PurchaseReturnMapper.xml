@@ -1,0 +1,389 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.purchasereturn.PurchaseReturnMapper">
+
+    <sql id="selectRecord">
+        select
+        *
+        from
+        (
+        select
+        a.id,
+        a.return_date,
+        a.return_no,
+        a.state,
+        c.order_no,
+        c.supplier_code,
+        h.name as supplierName,
+        a.material_code,
+        e.name as material_name,
+        a.batch_num,
+        d.manufacturer_code,
+        f.name as manufacturerName,
+        d.fresh_type,
+        d.origin_type,
+        b.brand,
+        b.spec,
+        b.model,
+        b.origin,
+        b.delivery_date,
+        a.warehouse_no,
+        g.name as warehouse_name,
+        a.store_status,
+        d.quantity as order_quantity,
+        d.pieces_qty as order_pieces_qty,
+        a.delivery_qty,
+        a.delivery_pieces_qty,
+        a.inventory_qty,
+        a.inventory_pieces_qty,
+        a.quantity,
+        a.pieces_qty,
+        a.actual_qty,
+        a.actual_pieces_qty,
+        a.memo,
+        d.unit_name,
+        d.pieces_unit_name,
+        a.creator,
+        a.create_time,
+        a.updater,
+        a.update_time
+        from
+        pss_purchase_return a
+        left join pss_purchase_delivery b on
+        a.delivery_no = b.delivery_no
+        and b.deleted = 0
+        left join pss_purchase_order c on
+        b.purchase_order_no = c.order_no
+        and c.deleted = 0
+        left join pss_purchase_order_details d on
+        c.order_no = d.order_no
+        and a.material_code = d.material_code
+        and d.deleted = 0
+        left join pss_material e on
+        a.material_code = e.code
+        and e.deleted = 0
+        left join pss_supplier f on
+        d.manufacturer_code = f.code
+        and f.deleted = 0
+        left join pss_warehouse g on
+        a.warehouse_no = g.warehouse_no
+        and g.deleted = 0
+        left join pss_supplier h on
+        c.supplier_code = h.code
+        and h.deleted = 0
+        where
+        a.deleted = 0
+        and e.batch_enable = '1'
+        union
+        select
+        a.id,
+        a.return_date,
+        a.return_no,
+        a.state,
+        null as order_no,
+        null as supplier_code,
+        null as supplierName,
+        a.material_code,
+        b.name as material_name,
+        a.batch_num,
+        null as manufacturer_code,
+        null as manufacturerName,
+        null as fresh_type,
+        null as origin_type,
+        null as brand,
+        null as spec,
+        null as model,
+        null as origin,
+        null as delivery_date,
+        a.warehouse_no,
+        c.name as warehouse_name,
+        a.store_status,
+        null as order_quantity,
+        null as order_pieces_qty,
+        a.delivery_qty,
+        a.delivery_pieces_qty,
+        a.inventory_qty,
+        a.inventory_pieces_qty,
+        a.quantity,
+        a.pieces_qty,
+        a.actual_qty,
+        a.actual_pieces_qty,
+        a.memo,
+        b.unit_name,
+        b.pieces_unit_name,
+        a.creator,
+        a.create_time,
+        a.updater,
+        a.update_time
+        from
+        pss_purchase_return a
+        left join pss_material b on
+        a.material_code = b.code
+        and b.deleted = 0
+        left join pss_warehouse c on
+        a.warehouse_no = c.warehouse_no
+        and c.deleted = 0
+        where
+        a.deleted = 0
+        and b.batch_enable = '0') t
+        where 1 = 1
+        <if test="query.id != null">
+            and t.id = #{query.id}
+        </if>
+        <if test="query.returnDateStart != null and query.returnDateStart != ''">
+            and t.return_date >= #{query.returnDateStart}
+        </if>
+        <if test="query.returnDateEnd != null and query.returnDateEnd != ''">
+            and t.return_date <![CDATA[ <= ]]> #{query.returnDateEnd}
+        </if>
+        <if test="query.returnNo != null and query.returnNo != ''">
+            and t.return_no like concat('%', #{query.returnNo}, '%')
+        </if>
+        <if test="query.state != null and query.state != ''">
+            and t.state = #{query.state}
+        </if>
+        <if test="query.orderNo != null and query.orderNo != ''">
+            and t.order_no like concat('%', #{query.orderNo}, '%')
+        </if>
+        <if test="query.supplierCode != null and query.supplierCode != ''">
+            and t.supplier_code like concat('%', #{query.supplierCode}, '%')
+        </if>
+        <if test="query.supplierName != null and query.supplierName != ''">
+            and t.supplierName like concat('%', #{query.supplierName}, '%')
+        </if>
+        <if  test="query.materialCode != null and query.materialCode != ''">
+            and t.material_code like concat('%', #{query.materialCode}, '%')
+        </if>
+        <if test="query.materialName != null and query.materialName != ''">
+            and t.material_name like concat('%', #{query.materialName}, '%')
+        </if>
+        <if test="query.batchNum != null and query.batchNum != ''">
+            and t.batch_num like concat('%', #{query.batchNum}, '%')
+        </if>
+        <if test="query.manufacturerCode != null and query.manufacturerCode != ''">
+            and t.manufacturer_code like concat('%', #{query.manufacturerCode}, '%')
+        </if>
+        <if test="query.manufacturerName != null and query.manufacturerName != ''">
+            and t.manufacturerName like concat('%', #{query.manufacturerName}, '%')
+        </if>
+        <if test="query.freshType != null and query.freshType != ''">
+            and t.fresh_type like concat('%', #{query.freshType}, '%')
+        </if>
+        <if test="query.originType != null and query.originType != ''">
+            and t.origin_type like concat('%', #{query.originType}, '%')
+        </if>
+        <if test="query.brand != null and query.brand != ''">
+            and t.brand like concat('%', #{query.brand}, '%')
+        </if>
+        <if test="query.spec != null and query.spec != ''">
+            and t.spec like concat('%', #{query.spec}, '%')
+        </if>
+        <if test="query.model != null and query.model != ''">
+            and t.model like concat('%', #{query.model}, '%')
+        </if>
+        <if test="query.origin != null and query.origin != ''">
+            and t.origin like concat('%', #{query.origin}, '%')
+        </if>
+        <if test="query.deliveryDateStart != null and query.deliveryDateStart != ''">
+            and t.delivery_date >= #{query.deliveryDateStart}
+        </if>
+        <if test="query.deliveryDateEnd != null and query.deliveryDateEnd != ''">
+            and t.delivery_date <![CDATA[ <= ]]> #{query.deliveryDateEnd}
+        </if>
+        <if test="query.warehouseName != null and query.warehouseName != ''">
+            and t.warehouse_name like concat('%', #{query.warehouseName}, '%')
+        </if>
+        <if test="query.warehouseNo != null and query.warehouseNo != ''">
+            and t.warehouse_no like concat('%', #{query.warehouseNo}, '%')
+        </if>
+        <if test="query.storeStatus != null and query.storeStatus != ''">
+            and t.store_status = #{query.storeStatus}
+        </if>
+        order by t.id desc
+    </sql>
+
+    <select id="selectPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.purchasereturn.vo.PurchaseReturnRespVO">
+        <include refid="selectRecord"/>
+    </select>
+
+    <select id="selectWithoutPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.purchasereturn.vo.PurchaseReturnRespVO">
+        <include refid="selectRecord"/>
+    </select>
+
+    <select id="getReturnBatchInfo" resultType="cn.iocoder.yudao.module.pss.controller.admin.purchasereturn.vo.PurchaseReturnBatchInfoVO">
+        select
+        a.material_code,
+        h.name as materialName,
+        c.delivery_no,
+        c.batch_num,
+        b.supplier_code,
+        d.name as supplierName,
+        c.brand,
+        c.model,
+        c.spec,
+        c.origin,
+        c.delivery_date,
+        c.warehouse_no,
+        f.name as warehouseName,
+        c.store_status,
+        a.quantity as orderQty,
+        a.pieces_qty as orderPiecesQty,
+        c.actual_qty as deliveryQty,
+        c.actual_pieces_qty as deliveryPiecesQty,
+        g.quantity as inventoryQty,
+        h.unit_name,
+        g.pieces_qty as inventoryPiecesQty,
+        h.pieces_unit_name
+        from
+        pss_purchase_order_details a
+        left join pss_purchase_order b on
+        a.order_no = b.order_no
+        and b.deleted = 0
+        left join pss_purchase_delivery c on
+        a.order_no = c.purchase_order_no
+        and a.material_code = c.material_code
+        and c.deleted = 0
+        left join pss_supplier d on
+        b.supplier_code = d.code
+        and d.deleted = 0
+        left join pss_supplier e on
+        a.manufacturer_code = e.code
+        and e.deleted = 0
+        left join pss_warehouse f on
+        c.warehouse_no = f.warehouse_no
+        and f.deleted = 0
+        left join pss_inventory g on
+        c.batch_num = g.batch_num
+        and c.material_code = g.material_code
+        and c.warehouse_no = g.warehouse_no
+        and g.deleted = 0
+        left join pss_material h on
+        a.material_code = h.code
+        and h.deleted = 0
+        where
+        a.deleted = 0
+        and a.id = #{id}
+        and c.actual_qty > 0
+        and h.batch_enable = '1'
+
+        union
+
+        select
+        a.material_code,
+        b.name as materialName,
+        null as delivery_no,
+        a.material_code as batch_num,
+        null as supplier_code,
+        null as supplierName,
+        null as brand,
+        null as model,
+        null as spec,
+        null as origin,
+        null as delivery_date,
+        c.warehouse_no as warehouse_no,
+        d.name as warehouseName,
+        null as store_status,
+        a.quantity as orderQty,
+        a.pieces_qty as orderPiecesQty,
+        null as deliveryQty,
+        null as deliveryPiecesQty,
+        c.quantity as inventoryQty,
+        b.unit_name,
+        c.pieces_qty as inventoryPiecesQty,
+        b.pieces_unit_name
+        from
+        pss_purchase_order_details a
+        left join pss_material b on
+        a.material_code = b.code
+        and b.deleted = 0
+        left join pss_inventory c on
+        a.material_code = c.material_code
+        and c.deleted = 0
+        left join pss_warehouse d on
+        c.warehouse_no = d.warehouse_no
+        and d.deleted = 0
+        where
+        a.deleted = 0
+        and a.id = #{id}
+        and b.batch_enable = '0'
+        and c.quantity > 0
+    </select>
+
+    <select id="queryByWarehouse" resultType="cn.iocoder.yudao.module.pss.controller.admin.purchasereturn.vo.PurchaseReturnScaleVO">
+        select
+        *
+        from
+        (
+        SELECT
+        b.alias AS materialName,
+        b.unit_name AS unitName,
+        b.pieces_unit_name AS piecesUnitName,
+        a.return_no,
+        a.return_date,
+        a.material_code,
+        a.batch_num,
+        c.batch_index,
+        d.brand,
+        d.model,
+        d.spec,
+        d.origin,
+        a.quantity AS plannedQty,
+        a.pieces_qty AS plannedPiecesQty,
+        e.code AS supplierCode,
+        e.name AS supplierName,
+        a.warehouse_no,
+        a.state,
+        a.create_time
+        FROM
+        pss_purchase_return a
+        LEFT JOIN pss_material b ON
+        b.code = a.material_code
+        AND b.deleted = 0
+        LEFT JOIN pss_material_batch_info c ON
+        c.batch_num = a.batch_num
+        AND c.material_code = a.material_code
+        AND c.deleted = 0
+        LEFT JOIN pss_purchase_delivery d ON
+        d.batch_num = a.batch_num
+        AND d.material_code = a.material_code
+        AND d.deleted = 0
+        LEFT JOIN pss_supplier e ON
+        e.code = d.supplier_code
+        AND e.deleted = 0
+        WHERE
+        a.deleted = 0
+        and b.batch_enable = '1'
+        union
+        SELECT
+        b.alias AS materialName,
+        b.unit_name AS unitName,
+        b.pieces_unit_name AS piecesUnitName,
+        a.return_no,
+        a.return_date,
+        a.material_code,
+        a.batch_num,
+        null as batch_index,
+        null as brand,
+        null as model,
+        null as spec,
+        null as origin,
+        a.quantity AS plannedQty,
+        a.pieces_qty AS plannedPiecesQty,
+        null as supplierCode,
+        null as supplierName,
+        a.warehouse_no,
+        a.state,
+        a.create_time
+        FROM
+        pss_purchase_return a
+        LEFT JOIN pss_material b ON
+        b.code = a.material_code
+        AND b.deleted = 0
+        WHERE
+        a.deleted = 0
+        and b.batch_enable = '0') t
+        where t.warehouse_no = #{warehouseNo}
+        and t.state = '6'
+        order by t.create_time asc
+    </select>
+</mapper>

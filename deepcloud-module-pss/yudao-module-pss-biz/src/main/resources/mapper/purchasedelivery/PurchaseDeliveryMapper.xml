@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.purchasedelivery.PurchaseDeliveryMapper">
+
+    <sql id="selectRecord">
+        select
+        a.id,
+        b.arrival_date,
+        a.delivery_date,
+        a.delivery_no,
+        a.state,
+        a.process_instance_id,
+        a.audit_status,
+        a.store_status,
+        a.purchase_order_no,
+        a.supplier_code,
+        d.name as supplier_name,
+        a.material_code,
+        c.name as material_name,
+        c.batch_enable,
+        a.batch_num,
+        a.batch_index,
+        ppo.order_type,
+        b.fresh_type,
+        b.origin_type,
+        b.manufacturer_code,
+        f.name as manufacturerName,
+        a.brand,
+        a.spec,
+        a.model,
+        a.origin,
+        b.quantity as orderQuantity,
+        b.pieces_qty as orderPiecesQty,
+        a.planned_qty,
+        a.planned_pieces_qty,
+        a.actual_qty,
+        a.actual_pieces_qty,
+        c.unit_name,
+        c.pieces_unit_name,
+        a.warehouse_no,
+        e.name as warehouse_name,
+        a.memo
+        from
+        pss_purchase_delivery a
+        left join pss_purchase_order_details b on
+        a.purchase_order_no = b.order_no
+        and a.material_code = b.material_code
+        and b.deleted = 0
+        left join pss_purchase_order ppo on
+        a.purchase_order_no = ppo.order_no
+        and ppo.deleted = 0
+        left join pss_material c on
+        a.material_code = c.code
+        and c.deleted = 0
+        left join pss_supplier d on
+        a.supplier_code = d.code
+        and d.deleted = 0
+        left join pss_warehouse e on
+        a.warehouse_no = e.warehouse_no
+        and e.deleted = 0
+        left join pss_supplier f on
+        b.manufacturer_code = f.code
+        and f.deleted = 0
+        where
+        a.deleted = 0
+        <if test="query.id != null">
+            AND a.id = #{query.id}
+        </if>
+        <if test="query.arrivalDateStart != null and query.arrivalDateStart != ''">
+            AND b.arrival_date >= DATE(#{query.arrivalDateStart})
+        </if>
+        <if test="query.arrivalDateEnd != null and query.arrivalDateEnd != ''">
+            AND b.arrival_date <![CDATA[ <= ]]> DATE(#{query.arrivalDateEnd})
+        </if>
+        <if test="query.deliveryDateStart != null and query.deliveryDateStart != ''">
+            AND a.delivery_date >= DATE(#{query.deliveryDateStart})
+        </if>
+        <if test="query.deliveryDateEnd != null and query.deliveryDateEnd != ''">
+            AND a.delivery_date <![CDATA[ <= ]]> DATE(#{query.deliveryDateEnd})
+        </if>
+        <if test="query.deliveryNo != null and query.deliveryNo != ''">
+            AND a.delivery_no like  CONCAT('%', #{query.deliveryNo}, '%')
+        </if>
+        <if test="query.purchaseOrderNo != null and query.purchaseOrderNo != ''">
+            AND a.purchase_order_no like CONCAT('%', #{query.purchaseOrderNo}, '%')
+        </if>
+        <if test="query.state != null and query.state != ''">
+            AND a.state = #{query.state}
+        </if>
+        <if test="query.storeStatus != null and query.storeStatus != ''">
+            AND a.store_status = #{query.storeStatus}
+        </if>
+        <if test="query.supplierCode != null and query.supplierCode != ''">
+            AND a.supplier_code like CONCAT('%', #{query.supplierCode}, '%')
+        </if>
+        <if test="query.supplierName != null and query.supplierName != ''">
+            AND d.name LIKE CONCAT('%', #{query.supplierName}, '%')
+        </if>
+        <if test="query.materialCode != null and query.materialCode != ''">
+            AND a.material_code like CONCAT('%', #{query.materialCode}, '%')
+        </if>
+        <if test="query.materialName != null and query.materialName != ''">
+            AND c.name LIKE CONCAT('%', #{query.materialName}, '%')
+        </if>
+        <if test="query.batchNum != null and query.batchNum != ''">
+            AND a.batch_num like CONCAT('%', #{query.batchNum}, '%')
+        </if>
+        <if test="query.batchIndex != null and query.batchIndex != ''">
+            AND a.batch_index like CONCAT('%', #{query.batchIndex}, '%')
+        </if>
+        <if test="query.freshType != null and query.freshType != ''">
+            AND b.fresh_type = #{query.freshType}
+        </if>
+        <if test="query.originType != null and query.originType != ''">
+            AND b.origin_type = #{query.originType}
+        </if>
+        <if test="query.manufacturerCode != null and query.manufacturerCode != ''">
+            AND b.manufacturer_code like CONCAT('%', #{query.manufacturerCode}, '%')
+        </if>
+        <if test="query.manufacturerName != null and query.manufacturerName != ''">
+            AND f.name LIKE CONCAT('%', #{query.manufacturerName}, '%')
+        </if>
+        <if test="query.brand != null and query.brand != ''">
+            AND a.brand like  CONCAT('%', #{query.brand}, '%')
+        </if>
+        <if test="query.spec != null and query.spec != ''">
+            AND a.spec like  CONCAT('%', #{query.spec}, '%')
+        </if>
+        <if test="query.model != null and query.model != ''">
+            AND a.model like  CONCAT('%', #{query.model}, '%')
+        </if>
+        <if test="query.origin != null and query.origin != ''">
+            AND a.origin like CONCAT('%', #{query.origin}, '%')
+        </if>
+        <if test="query.warehouseNo != null and query.warehouseNo != ''">
+            AND a.warehouse_no like CONCAT('%', #{query.warehouseNo}, '%')
+        </if>
+        <if test="query.warehouseName != null and query.warehouseName != ''">
+            AND e.name LIKE CONCAT('%', #{query.warehouseName}, '%')
+        </if>
+        <if test="query.auditStatus != null and query.auditStatus != ''">
+            AND a.audit_status in
+            <foreach collection="query.auditStatus.split(',')" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.processInstanceId != null and query.processInstanceId != ''">
+            AND a.process_instance_id = #{query.processInstanceId}
+        </if>
+        order by a.id desc
+    </sql>
+
+    <!-- 查询采购订单明细（支持分页） -->
+    <select id="selectPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.purchasedelivery.vo.PurchaseDeliveryVO">
+        <include refid="selectRecord"/>
+    </select>
+
+    <select id="selectWithoutPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.purchasedelivery.vo.PurchaseDeliveryVO">
+        <include refid="selectRecord"/>
+    </select>
+
+</mapper>

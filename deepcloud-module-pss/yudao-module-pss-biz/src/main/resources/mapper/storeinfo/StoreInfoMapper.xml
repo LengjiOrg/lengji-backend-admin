@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.storeinfo.StoreInfoMapper">
+
+    <sql id="selectRecord">
+        select a.*, b.username as 'businessPersonAccount', b.nickname as 'businessPerson',b.id as 'businessPersonId'
+        from pss_store_info a
+        left join system_users b on a.business_person_id = b.id and b.deleted = 0
+        where a.deleted = 0
+        <if test="query.storeCode != null and query.storeCode != ''">
+            AND a.store_code LIKE CONCAT('%', #{query.storeCode}, '%')
+        </if>
+        <if test="query.storeName != null and query.storeName != ''">
+            AND a.store_name LIKE CONCAT('%', #{query.storeName}, '%')
+        </if>
+        <if test="query.openStartTime != null and query.openStartTime != '' and query.openEndTime != null and query.openEndTime != ''">
+            AND a.open_time &gt;= #{query.openStartTime} and a.open_time &lt;= #{query.openEndTime}
+        </if>
+        <if test="query.beginStartTime != null and query.beginStartTime != '' and query.beginEndTime != null and query.beginEndTime != ''">
+            AND a.begin_time &gt;= #{query.beginStartTime} and a.begin_time &lt;= #{query.beginEndTime}
+        </if>
+        <if test="query.closeStore != null">
+            AND a.close_store = #{query.closeStore}
+        </if>
+        <if test="query.calculateProportion != null ">
+            AND a.calculate_proportion = #{query.calculateProportion}
+        </if>
+        <if test="query.businessPerson != null and query.businessPerson != ''">
+            AND b.nickname LIKE CONCAT('%', #{query.businessPerson}, '%')
+        </if>
+        <if test="query.businessPersonAccount != null and query.businessPersonAccount != ''">
+            AND b.username LIKE CONCAT('%', #{query.businessPersonAccount}, '%')
+        </if>
+        <if test="query.storePartition != null and query.storePartition != ''">
+            AND a.store_partition LIKE CONCAT('%', #{query.storePartition}, '%')
+        </if>
+        <if test="query.earlyLabel != null">
+            AND a.early_label = #{query.earlyLabel}
+        </if>
+        <if test="query.noonLabel != null ">
+            AND a.noon_label = #{query.noonLabel}
+        </if>
+        order by a.create_time desc
+    </sql>
+
+    <select id="selectInfoPage"
+            resultType="cn.iocoder.yudao.module.pss.controller.admin.storeinfo.vo.StoreInfoAllRespVO">
+        <include refid="selectRecord"/>
+    </select>
+
+</mapper>

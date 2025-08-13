@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.otherrequisitionplandetail.OtherRequisitionPlanDetailMapper">
+
+    <select id="getOtherRequisitionPlanDetailList" resultType="cn.iocoder.yudao.module.pss.controller.admin.otherrequisitionplandetail.vo.OtherRequisitionPlanDetailRespVO">
+        SELECT
+        a.id,
+        a.requisition_no,
+        a.material_code,
+        b.name as materialName,
+        a.planned_qty,
+        a.planned_pieces_qty,
+        a.actual_qty,
+        b.unit_name,
+        a.actual_pieces_qty,
+        b.pieces_unit_name,
+        a.store_status
+        FROM pss_other_requisition_plan_detail a
+        left join pss_material b on a.material_code = b.code and b.deleted = 0
+        WHERE a.deleted = 0
+        <if test="query.requisitionNo != null and query.requisitionNo != ''">
+            AND a.requisition_no = #{query.requisitionNo}
+        </if>
+    </select>
+
+    <select id="getRecentOtherRequisitionPlans" resultType="cn.iocoder.yudao.module.pss.controller.admin.otherrequisitionplan.vo.OtherRequisitionScaleVO">
+        SELECT
+        a.requisition_no,
+        b.business_date,
+        b.requisition_type,
+        b.applicant_department,
+        a.material_code,
+        a.planned_qty,
+        a.planned_pieces_qty,
+        c.alias AS materialName
+        FROM
+        pss_other_requisition_plan_detail a
+        LEFT JOIN pss_other_requisition_plan b ON
+        b.requisition_no = a.requisition_no
+        AND b.deleted = 0
+        LEFT JOIN pss_material c ON
+        c.code = a.material_code
+        AND c.deleted = 0
+        WHERE
+        a.deleted = 0
+        AND b.business_date >= DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+        AND (b.state = '15' OR b.state = '16')
+        AND a.store_status = '6'
+    </select>
+</mapper>

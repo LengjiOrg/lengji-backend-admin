@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.dataobject.inboundoutboundrecord.InboundOutboundRecordMapper">
+
+    <sql id="selectRecord">
+        select a.business_type,
+        DATE(a.create_time) as 'storageTime',
+        a.create_time as 'weighTime',
+        a.source_no,
+        a.material_code,
+        c.name as 'materialName',
+        e.name as 'warehouse',
+        a.warehouse_no,
+        a.quantity,
+        c.unit_name,
+        a.pieces_qty,
+        c.pieces_unit_name,
+        a.batch_num,
+        b.supplier_code,
+        d.name as 'supplierName',
+        b.brand,
+        b.model,
+        b.spec,
+        b.origin,
+        a.user_no,
+        a.scale_code,
+        a.creator,
+        a.create_time,
+        a.updater,
+        a.update_time
+        from pss_inbound_outbound_record a
+        left join pss_purchase_delivery b
+        on a.material_code = b.material_code and a.batch_num = b.batch_num and b.deleted = 0 and b.tenant_id = 1 and b.material_code != b.batch_num
+        left join pss_material c on a.material_code = c.code and c.deleted = 0 and c.tenant_id = 1
+        left join pss_supplier d on b.supplier_code = d.code and d.deleted = 0 and d.tenant_id = 1
+        left join pss_warehouse e on a.warehouse_no = e.warehouse_no and e.deleted = 0 and e.tenant_id = 1
+        where a.deleted = 0 and a.tenant_id = 1
+        <if test="query.businessType != null and query.businessType != ''">
+            AND a.business_type = #{query.businessType}
+        </if>
+        <if test="query.storageStartTime != null and query.storageStartTime != '' and query.storageEndTime != null and query.storageStartTime != ''">
+            AND DATE(a.create_time) &gt;= #{query.storageStartTime} and DATE(a.create_time) &lt;= #{query.storageEndTime}
+        </if>
+        <if test="query.weighStartTime != null and query.weighStartTime != '' and query.weighEndTime != null and query.weighStartTime != '' ">
+            AND DATE(a.create_time) &gt;= #{query.weighStartTime} and DATE(a.create_time) &lt;= #{query.weighEndTime}
+        </if>
+        <if test="query.sourceNo != null and query.sourceNo != ''">
+            AND a.source_no LIKE CONCAT('%', #{query.sourceNo}, '%')
+        </if>
+        <if test="query.materialCode != null and query.materialCode != ''">
+            AND a.material_code LIKE CONCAT('%', #{query.materialCode}, '%')
+        </if>
+        <if test="query.materialName != null and query.materialName != ''">
+            AND c.name LIKE CONCAT('%', #{query.materialName}, '%')
+        </if>
+        <if test="query.warehouse != null and query.warehouse != ''">
+            AND e.name LIKE CONCAT('%', #{query.warehouse}, '%')
+        </if>
+        <if test="query.warehouseNo != null and query.warehouseNo != ''">
+            AND a.warehouse_no LIKE CONCAT('%', #{query.warehouseNo}, '%')
+        </if>
+        <if test="query.batchNum != null and query.batchNum != ''">
+            AND a.batch_num LIKE CONCAT('%', #{query.batchNum}, '%')
+        </if>
+        <if test="query.supplierName != null and query.supplierName != ''">
+            AND d.name LIKE CONCAT('%', #{query.supplierName}, '%')
+        </if>
+        <if test="query.supplierCode != null and query.supplierCode != ''">
+            AND b.supplier_code like CONCAT('%', #{query.supplierCode}, '%')
+        </if>
+        <if test="query.brand != null and query.brand != ''">
+            AND b.brand LIKE CONCAT('%', #{query.brand}, '%')
+        </if>
+        <if test="query.model != null and query.model != ''">
+            AND b.model LIKE CONCAT('%', #{query.model}, '%')
+        </if>
+        <if test="query.spec != null and query.spec != ''">
+            AND b.spec LIKE CONCAT('%', #{query.spec}, '%')
+        </if>
+        <if test="query.origin != null and query.origin != ''">
+            AND b.origin LIKE CONCAT('%', #{query.origin}, '%')
+        </if>
+        <if test="query.userNo != null and query.userNo != ''">
+            AND a.user_no like CONCAT('%', #{query.userNo}, '%')
+        </if>
+        <if test="query.scaleCode != null and query.scaleCode != ''">
+            AND a.scale_code like CONCAT('%', #{query.scaleCode}, '%')
+        </if>
+        <choose>
+            <when test="query.queryType != null and  query.queryType == '1'.toString() ">
+                AND ( a.quantity &gt; 0 or (a.quantity = 0 and a.pieces_qty &gt; 0))
+            </when>
+            <when test="query.queryType != null and  query.queryType == '2'.toString() ">
+                AND ( a.quantity &lt; 0 or ((a.quantity = 0 and a.pieces_qty &lt; 0)))
+            </when>
+        </choose>
+        order by a.create_time desc
+    </sql>
+
+    <select id="selectPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.inboundoutboundrecord.vo.InboundOutboundRecordRespVO">
+        <include refid="selectRecord"/>
+    </select>
+
+</mapper>

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.countplan.CountPlanMapper">
+
+    <sql id="selectRecord">
+        select
+        a.id,
+        a.plan_no,
+        a.plan_date,
+        a.count_start_time,
+        a.description,
+        a.state,
+        a.process_instance_id,
+        a.audit_status,
+        a.origin_process_instance_id,
+        a.creator,
+        a.updater,
+        a.update_time,
+        a.create_time,
+        d.warehouseNos,
+        d.warehouseNames
+        FROM
+        pss_count_plan a
+        LEFT JOIN (
+        SELECT
+        b.plan_no,
+        GROUP_CONCAT(c.warehouse_no ORDER BY b.id SEPARATOR ',') AS warehouseNos,
+        GROUP_CONCAT(c.name ORDER BY b.id SEPARATOR ',') AS warehouseNames
+        FROM
+        pss_inventory_count b
+        LEFT JOIN
+        pss_warehouse c ON
+        b.warehouse_no = c.warehouse_no and c.deleted = 0
+        where b.deleted = 0
+        GROUP BY
+        b.plan_no
+        ) d ON a.plan_no = d.plan_no
+        where a.deleted = 0
+        <if test="query.id != null">
+            and a.id = #{query.id}
+        </if>
+        <if test="query.planNo != null and query.planNo != ''">
+            and a.plan_no like concat('%', #{query.planNo}, '%')
+        </if>
+        <if test="query.planDateStart != null and query.planDateStart != ''">
+            and a.plan_date >= date(#{query.planDateStart})
+        </if>
+        <if test="query.planDateEnd != null and query.planDateEnd != ''">
+            and a.plan_date <![CDATA[ <= ]]> date(#{query.planDateEnd})
+        </if>
+        <if test="query.warehouseNo != null and query.warehouseNo != ''">
+            AND (
+            <foreach collection="query.warehouseNo.split(',')" item="item" separator=" OR ">
+                FIND_IN_SET(#{item}, d.warehouseNos)
+            </foreach>
+            )
+        </if>
+        <if test="query.countStartTimeStart != null and query.countStartTimeStart != ''">
+            and a.count_start_time >= #{query.countStartTimeStart}
+        </if>
+        <if test="query.countStartTimeEnd != null and query.countStartTimeEnd != ''">
+            and a.count_start_time <![CDATA[ <= ]]> #{query.countStartTimeEnd}
+        </if>
+        <if test="query.state != null and query.state != ''">
+            and a.state = #{query.state}
+        </if>
+        <if test="query.auditStatus != null">
+            and a.audit_status = #{query.auditStatus}
+        </if>
+        order by a.id desc
+    </sql>
+
+    <select id="selectPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.countplan.vo.CountPlanRespVO">
+        <include refid="selectRecord"/>
+    </select>
+
+    <select id="selectWithoutPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.countplan.vo.CountPlanRespVO">
+        <include refid="selectRecord"/>
+    </select>
+</mapper>

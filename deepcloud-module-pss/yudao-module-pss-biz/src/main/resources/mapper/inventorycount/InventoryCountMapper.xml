@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.inventorycount.InventoryCountMapper">
+
+    <select id="queryCountingTask" resultType="cn.iocoder.yudao.module.pss.controller.admin.inventorycountdetails.vo.InventoryCountDetailsScaleVO">
+        select
+        a.task_no,
+        a.material_code,
+        c.alias as materialName,
+        a.batch_num,
+        d.batch_index,
+        d.brand,
+        d.model,
+        d.spec,
+        d.origin,
+        a.quantity,
+        a.pieces_qty,
+        a.count_qty,
+        a.count_pieces_qty,
+        a.count_time,
+        a.scale_code,
+        a.operator_id
+        from pss_inventory_count_details a
+        left join pss_inventory_count b on a.task_no = b.task_no and b.deleted = 0
+        left join pss_material c on a.material_code = c.code and c.deleted = 0
+        left join pss_purchase_delivery d on a.batch_num = d.batch_num and a.material_code = d.material_code and d.deleted = 0
+        where a.deleted = 0 and c.batch_enable = '1' and b.state = '18' and b.warehouse_no = #{warehouseNo}
+
+        union
+
+        select
+        a.task_no,
+        a.material_code,
+        c.alias as materialName,
+        a.batch_num,
+        null as batch_index,
+        null as brand,
+        null as model,
+        null as spec,
+        null as origin,
+        a.quantity,
+        a.pieces_qty,
+        a.count_qty,
+        a.count_pieces_qty,
+        a.count_time,
+        a.scale_code,
+        a.operator_id
+        from pss_inventory_count_details a
+        left join pss_inventory_count b on a.task_no = b.task_no and b.deleted = 0
+        left join pss_material c on a.material_code = c.code and c.deleted = 0
+        where a.deleted = 0 and c.batch_enable = '0' and b.state = '18' and b.warehouse_no = #{warehouseNo}
+    </select>
+
+    <select id="validateCreateCountPlan" resultType="java.lang.Integer">
+        select
+        count(1)
+        from
+        pss_inventory_count a
+        left join pss_count_plan b on
+        a.plan_no = b.plan_no
+        and b.deleted = 0
+        where
+        a.deleted = 0
+        and b.audit_status != 2
+        <if test="warehouseNoList != null and warehouseNoList.size > 0">
+            and a.warehouse_no in
+            <foreach item="item" collection="warehouseNoList" separator="," open="(" close=")" index="index">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+</mapper>

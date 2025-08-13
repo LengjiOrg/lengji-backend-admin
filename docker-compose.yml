@@ -1,0 +1,52 @@
+version: "3.3"
+
+services:
+
+  yudao_gateway:
+    image: data.wuhanlengji.com/yudao-gateway:1.0
+    build:
+      args:
+        MY_ENV_VAR: dev
+      context: ./deepcloud-gateway
+      dockerfile: Dockerfile
+
+  yudao_system:
+    image: data.wuhanlengji.com/yudao-system:1.0
+    build:
+      args:
+        MY_ENV_VAR: dev
+      context: ./deepcloud-module-system/yudao-module-system-biz
+      dockerfile: Dockerfile
+
+  yudao_infra:
+    image: data.wuhanlengji.com/yudao-infra:1.0
+    build:
+      args:
+        MY_ENV_VAR: dev
+      context: ./deepcloud-module-infra/yudao-module-infra-biz
+      dockerfile: Dockerfile
+
+  yudao_bpm:
+    image: data.wuhanlengji.com/yudao-bpm:1.0
+    build:
+      args:
+        MY_ENV_VAR: dev
+      context: ./deepcloud-module-bpm/yudao-module-bpm-biz
+      dockerfile: Dockerfile
+
+  yudao_erp:
+    image: data.wuhanlengji.com/yudao-erp:1.0
+    build:
+      args:
+        MY_ENV_VAR: dev
+      context: ./deepcloud-module-erp/yudao-module-erp-biz
+      dockerfile: Dockerfile
+
+  yudao_pss:
+    image: data.wuhanlengji.com/yudao-pss:1.0
+    build:
+      args:
+        MY_ENV_VAR: dev
+      context: ./deepcloud-module-pss/yudao-module-pss-biz
+      dockerfile: Dockerfile
+

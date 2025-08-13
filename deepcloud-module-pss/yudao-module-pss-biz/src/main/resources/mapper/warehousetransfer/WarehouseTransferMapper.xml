@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.warehousetransfer.WarehouseTransferMapper">
+
+    <sql id="selectRecord">
+        select
+        *
+        from
+        (
+        select
+        a.id,
+        a.transfer_no,
+        a.transfer_date,
+        a.state,
+        a.material_code,
+        e.name as materialName,
+        a.batch_num,
+        d.supplier_code as supplierCode,
+        f.name as supplierName,
+        c.manufacturer_code as manufacturerCode ,
+        g.name as manufacturerName,
+        b.brand,
+        b.model,
+        b.spec,
+        b.origin,
+        a.warehouse_from,
+        h.name as warehouseFromName,
+        a.warehouse_to,
+        i.name as warehouseToName,
+        a.inventory_quantity as inventoryQty,
+        e.unit_name,
+        a.inventory_pieces_qty as inventoryPiecesQty,
+        e.pieces_unit_name,
+        a.quantity,
+        a.pieces_qty,
+        a.actual_qty,
+        a.actual_pieces_qty,
+        a.actual_qty-a.quantity as qtyDiff,
+        a.memo,
+        a.creator,
+        a.create_time,
+        a.updater,
+        a.update_time
+        from
+        pss_warehouse_transfer a
+        left join pss_purchase_delivery b on
+        a.material_code = b.material_code
+        and a.batch_num = b.batch_num
+        and b.deleted = 0
+        left join pss_purchase_order_details c on
+        b.purchase_order_no = c.order_no
+        and b.material_code = c.material_code
+        and c.deleted = 0
+        left join pss_purchase_order d on
+        c.order_no = d.order_no
+        and d.deleted = 0
+        left join pss_material e on
+        a.material_code = e.code
+        and e.deleted = 0
+        left join pss_supplier f on
+        d.supplier_code = f.code
+        and f.deleted = 0
+        left join pss_supplier g on
+        c.manufacturer_code = g.code
+        and g.deleted = 0
+        left join pss_warehouse h on
+        a.warehouse_from = h.warehouse_no
+        and h.deleted = 0
+        left join pss_warehouse i on
+        a.warehouse_to = i.warehouse_no
+        and i.deleted = 0
+        where
+        a.deleted = 0
+        and e.batch_enable = '1'
+        union
+        select
+        a.id,
+        a.transfer_no,
+        a.transfer_date,
+        a.state,
+        a.material_code,
+        b.name as materialName,
+        a.batch_num,
+        null as supplierCode,
+        null as supplierName,
+        null as manufacturerCode,
+        null as manufacturerName,
+        null as brand,
+        null as model,
+        null as spec,
+        null as origin,
+        a.warehouse_from,
+        c.name as warehouseFromName,
+        a.warehouse_to,
+        d.name as warehouseToName,
+        a.inventory_quantity as inventoryQty,
+        b.unit_name,
+        a.inventory_pieces_qty as inventoryPiecesQty,
+        b.pieces_unit_name,
+        a.quantity,
+        a.pieces_qty,
+        a.actual_qty,
+        a.actual_pieces_qty,
+        a.actual_qty-a.quantity as qtyDiff,
+        a.memo,
+        a.creator,
+        a.create_time,
+        a.updater,
+        a.update_time
+        from
+        pss_warehouse_transfer a
+        left join pss_material b on
+        a.material_code = b.code
+        and b.deleted = 0
+        left join pss_warehouse c on
+        a.warehouse_from = c.warehouse_no
+        and c.deleted = 0
+        left join pss_warehouse d on
+        a.warehouse_to = d.warehouse_no
+        and d.deleted = 0
+        where
+        a.deleted = 0
+        and b.batch_enable = '0') t
+        where 1=1
+        <!-- 动态查询条件 -->
+        <if test="query.id != null">
+            AND t.id = #{query.id}
+        </if>
+        <if test="query.transferNo != null and query.transferNo != ''">
+            AND t.transfer_no LIKE CONCAT('%', #{query.transferNo}, '%')
+        </if>
+        <if test="query.transferDateStart != null and query.transferDateStart != ''">
+            AND t.transfer_date >= date(#{query.transferDateStart})
+        </if>
+        <if test="query.transferDateEnd != null and query.transferDateEnd != ''">
+            AND t.transfer_date <![CDATA[ <= ]]> date(#{query.transferDateEnd})
+        </if>
+        <if test="query.state != null and query.state != ''">
+            AND t.state = #{query.state}
+        </if>
+        <if test="query.materialCode != null and query.materialCode != ''">
+            AND t.material_code like CONCAT('%', #{query.materialCode}, '%')
+        </if>
+        <if test="query.materialName != null and query.materialName != ''">
+            AND t.name LIKE CONCAT('%', #{query.materialName}, '%')
+        </if>
+        <if test="query.batchNum != null and query.batchNum != ''">
+            AND t.batch_num like CONCAT('%', #{query.batchNum}, '%')
+        </if>
+        <if test="query.supplierName != null and query.supplierName != ''">
+            AND t.name LIKE CONCAT('%', #{query.supplierName}, '%')
+        </if>
+        <if test="query.supplierCode != null and query.supplierCode != ''">
+            AND t.supplier_code like CONCAT('%', #{query.supplierCode}, '%')
+        </if>
+        <if test="query.manufacturerName != null and query.manufacturerName != ''">
+            AND t.name LIKE CONCAT('%', #{query.manufacturerName}, '%')
+        </if>
+        <if test="query.manufacturerCode != null and query.manufacturerCode != ''">
+            AND t.manufacturer_code like CONCAT('%', #{query.manufacturerCode}, '%')
+        </if>
+        <if test="query.brand != null and query.brand != ''">
+            AND t.brand LIKE CONCAT('%', #{query.brand}, '%')
+        </if>
+        <if test="query.model != null and query.model != ''">
+            AND t.model LIKE CONCAT('%', #{query.model}, '%')
+        </if>
+        <if test="query.spec != null and query.spec != ''">
+            AND t.spec LIKE CONCAT('%', #{query.spec}, '%')
+        </if>
+        <if test="query.origin != null and query.origin != ''">
+            AND t.origin LIKE CONCAT('%', #{query.origin}, '%')
+        </if>
+        <if test="query.warehouseFromName != null and query.warehouseFromName != ''">
+            AND t.name LIKE CONCAT('%', #{query.warehouseFromName}, '%')
+        </if>
+        <if test="query.warehouseFrom != null and query.warehouseFrom != ''">
+            AND t.warehouse_from like CONCAT('%', #{query.warehouseFrom}, '%')
+        </if>
+        <if test="query.warehouseToName != null and query.warehouseToName != ''">
+            AND t.name LIKE CONCAT('%', #{query.warehouseToName}, '%')
+        </if>
+        <if test="query.warehouseTo != null and query.warehouseTo != ''">
+            AND t.warehouse_to like CONCAT('%', #{query.warehouseTo}, '%')
+        </if>
+        order by t.id desc
+    </sql>
+
+    <select id="selectPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.warehousetransfer.vo.WarehouseTransferRespVO">
+        <include refid="selectRecord"/>
+    </select>
+
+    <select id="selectWithoutPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.warehousetransfer.vo.WarehouseTransferRespVO">
+        <include refid="selectRecord"/>
+    </select>
+
+    <select id="queryByWarehouse" resultType="cn.iocoder.yudao.module.pss.controller.admin.warehousetransfer.vo.WarehouseTransferScaleVO">
+        select
+        *
+        from
+        (
+        SELECT
+        t.id,
+        t.transfer_no,
+        t.transfer_date,
+        t.batch_num,
+        t.material_code,
+        t.warehouse_from,
+        t.warehouse_to,
+        t.quantity,
+        t.pieces_qty,
+        t.state,
+        t.actual_qty,
+        t.actual_pieces_qty,
+        t.memo,
+        t.version,
+        t.create_time,
+        t.update_time,
+        t.creator,
+        t.updater,
+        t.deleted,
+        t1.alias AS materialName,
+        t1.unit_name AS unitName,
+        t1.pieces_unit_name AS piecesUnitName,
+        t2.brand,
+        t2.model,
+        t2.spec,
+        t2.origin,
+        t3.batch_index,
+        t.warehouse_to AS toWarehouse,
+        t.warehouse_from AS fromWarehouse,
+        B.name AS toWarehouseName,
+        A.name AS fromWarehouseName
+        FROM
+        pss_warehouse_transfer t
+        LEFT JOIN pss_material t1 ON
+        (t1.code = t.material_code
+        AND t1.deleted = 0)
+        LEFT JOIN pss_purchase_delivery t2 ON
+        (t2.batch_num = t.batch_num
+        AND t2.material_code = t.material_code
+        AND t2.deleted = 0)
+        LEFT JOIN pss_material_batch_info t3 ON
+        (t3.batch_num = t.batch_num
+        AND t3.material_code = t.material_code
+        AND t3.deleted = 0)
+        LEFT JOIN pss_warehouse B ON
+        (B.warehouse_no = t.warehouse_to
+        AND B.deleted = 0)
+        LEFT JOIN pss_warehouse A ON
+        (A.warehouse_no = t.warehouse_from
+        AND A.deleted = 0)
+        WHERE
+        t.deleted = 0
+        AND t1.batch_enable = '1'
+        AND (t.state = '12' OR t.state = '13')
+        AND (t.warehouse_to = #{warehouseNo}
+        OR t.warehouse_from = #{warehouseNo})
+        union
+        SELECT
+        t.id,
+        t.transfer_no,
+        t.transfer_date,
+        t.batch_num,
+        t.material_code,
+        t.warehouse_from,
+        t.warehouse_to,
+        t.quantity,
+        t.pieces_qty,
+        t.state,
+        t.actual_qty,
+        t.actual_pieces_qty,
+        t.memo,
+        t.version,
+        t.create_time,
+        t.update_time,
+        t.creator,
+        t.updater,
+        t.deleted,
+        t1.alias AS materialName,
+        t1.unit_name AS unitName,
+        t1.pieces_unit_name AS piecesUnitName,
+        null as brand,
+        null as model,
+        null as spec,
+        null as origin,
+        null as batch_index,
+        t.warehouse_to AS toWarehouse,
+        t.warehouse_from AS fromWarehouse,
+        B.name AS toWarehouseName,
+        A.name AS fromWarehouseName
+        FROM
+        pss_warehouse_transfer t
+        LEFT JOIN pss_material t1 ON
+        (t1.code = t.material_code
+        AND t1.deleted = 0)
+        LEFT JOIN pss_warehouse B ON
+        (B.warehouse_no = t.warehouse_to
+        AND B.deleted = 0)
+        LEFT JOIN pss_warehouse A ON
+        (A.warehouse_no = t.warehouse_from
+        AND A.deleted = 0)
+        WHERE
+        t.deleted = 0
+        AND t1.batch_enable = '0'
+        AND (t.state = '12' OR t.state = '13')
+        AND (t.warehouse_to = #{warehouseNo}
+        OR t.warehouse_from = #{warehouseNo})) t
+        order by
+        create_time asc
+    </select>
+</mapper>

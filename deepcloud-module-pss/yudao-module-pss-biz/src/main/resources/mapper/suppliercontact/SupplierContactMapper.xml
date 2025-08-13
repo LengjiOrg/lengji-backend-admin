@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.suppliercontact.SupplierContactMapper">
+
+    <sql id="selectRecord">
+        SELECT
+        b.id,
+        b.code,
+        b.name,
+        b.category,
+        b.type,
+        b.is_active,
+        b.property,
+        b.origin_name,
+        b.memo,
+        b.inbound_config,
+        d.expiration_date,
+        a.name AS contactName,
+        a.phone,
+        a.mobile_phone,
+        a.create_time,
+        a.update_time,
+        a.creator,
+        a.updater
+        FROM pss_supplier_contact a
+        LEFT JOIN pss_supplier b ON a.supplier_code = b.code and b.deleted = 0
+        LEFT JOIN (
+        SELECT supplier_code, MIN(expiration_date) expiration_date
+        FROM pss_supplier_attachment where deleted = 0
+        GROUP BY supplier_code
+        ) d ON b.code = d.supplier_code
+        WHERE a.deleted = 0
+        <!-- b.id -->
+        <if test="query.id != null">
+            AND b.id = #{query.id}
+        </if>
+
+        <!-- b.code -->
+        <if test="query.code != null and query.code != ''">
+            AND b.code like  concat('%',#{query.code},'%')
+        </if>
+
+        <!-- b.name -->
+        <if test="query.name != null and query.name != ''">
+            AND b.name like concat('%',#{query.name},'%')
+        </if>
+
+        <!-- b.category -->
+        <if test="query.category != null and query.category != ''">
+            AND (
+            <foreach collection="query.category.split(',')" item="item" separator=" OR ">
+                FIND_IN_SET(#{item}, b.category)
+            </foreach>
+            )
+        </if>
+
+        <!-- b.type -->
+        <if test="query.type != null and query.type != ''">
+            AND b.type = #{query.type}
+        </if>
+
+        <!-- b.is_active -->
+        <if test="query.isActive != null and query.isActive != ''">
+            AND b.is_active = #{query.isActive}
+        </if>
+
+        <if test="query.inboundConfig != null and query.inboundConfig != ''">
+            AND b.inbound_config = #{query.inboundConfig}
+        </if>
+
+        <if test="query.property != null and query.property != ''">
+            AND (
+            <foreach collection="query.property.split(',')" item="item" separator=" OR ">
+                FIND_IN_SET(#{item}, b.property)
+            </foreach>
+            )
+        </if>
+
+        <if test="query.originName != null and query.originName != ''">
+            AND b.origin_name like concat('%',#{query.originName},'%')
+        </if>
+
+        <if test="query.memo != null and query.memo != ''">
+            AND b.memo like concat('%',#{query.memo},'%')
+        </if>
+
+        <if test="query.expirationDateStart != null and query.expirationDateStart != ''">
+            AND d.expiration_date >= date(#{query.expirationDateStart})
+        </if>
+
+
+        <if test="query.expirationDateEnd != null and query.expirationDateEnd != ''">
+            AND d.expiration_date <![CDATA[ <= ]]> date(#{query.expirationDateEnd})
+        </if>
+
+        <!-- a.contactName -->
+        <if test="query.contactName != null and query.contactName != ''">
+            AND a.name like concat('%',#{query.contactName},'%')
+        </if>
+
+        <!-- a.phone -->
+        <if test="query.phone != null and query.phone != ''">
+            AND a.phone like concat('%',#{query.phone},'%')
+        </if>
+
+        <!-- a.mobile_phone -->
+        <if test="query.mobilePhone != null and query.mobilePhone != ''">
+            AND a.mobile_phone like concat('%',#{query.mobilePhone},'%')
+        </if>
+
+        order by b.update_time desc
+    </sql>
+
+    <!-- 查询供应商明细（支持分页） -->
+    <select id="selectPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.supplier.vo.SupplierDetailsVO">
+        <include refid="selectRecord"/>
+    </select>
+
+    <select id="selectWithoutPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.supplier.vo.SupplierDetailsVO">
+        <include refid="selectRecord"/>
+    </select>
+
+</mapper>

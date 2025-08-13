@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.inventorycountdetails.InventoryCountDetailsMapper">
+
+    <select id="getInventoryCountDetailsList" resultType="cn.iocoder.yudao.module.pss.controller.admin.inventorycountdetails.vo.InventoryCountDetailsRespVO">
+        select
+        *
+        from
+        (
+        SELECT
+        a.id,
+        a.task_no,
+        b.plan_no,
+        b.warehouse_no,
+        c.name as warehouseName,
+        b.state,
+        a.material_code,
+        d.name as materialName,
+        a.batch_num,
+        g.supplier_code AS supplierCode,
+        h.name AS supplierName,
+        e.brand AS brand,
+        e.model AS model,
+        e.spec AS spec,
+        e.origin AS origin,
+        a.quantity,
+        d.unit_name,
+        a.pieces_qty,
+        d.pieces_unit_name,
+        a.count_qty,
+        a.count_pieces_qty,
+        a.operator_id,
+        a.scale_code,
+        a.count_time,
+        a.is_count
+        FROM
+        pss_inventory_count_details a
+        left join pss_inventory_count b on
+        a.task_no = b.task_no
+        and b.deleted = 0
+        left join pss_warehouse c on
+        b.warehouse_no = c.warehouse_no
+        and c.deleted = 0
+        left join pss_material d on
+        a.material_code = d.code
+        and d.deleted = 0
+        left join pss_purchase_delivery e on
+        a.material_code = e.material_code
+        and a.batch_num = e.batch_num
+        and e.deleted = 0
+        left join pss_purchase_order_details f on
+        e.purchase_order_no = f.order_no
+        and e.material_code = f.material_code
+        and f.deleted = 0
+        left join pss_purchase_order g on
+        f.order_no = g.order_no
+        and g.deleted = 0
+        left join pss_supplier h on
+        g.supplier_code = h.code
+        and h.deleted = 0
+        WHERE
+        a.deleted = 0
+        and d.batch_enable = '1'
+        union
+        SELECT
+        a.id,
+        a.task_no,
+        b.plan_no,
+        b.warehouse_no,
+        c.name as warehouseName,
+        b.state,
+        a.material_code,
+        d.name as materialName,
+        a.batch_num,
+        NULL AS supplierCode,
+        NULL AS supplierName,
+        NULL AS brand,
+        NULL AS model,
+        NULL AS spec,
+        NULL AS origin,
+        a.quantity,
+        d.unit_name,
+        a.pieces_qty,
+        d.pieces_unit_name,
+        a.count_qty,
+        a.count_pieces_qty,
+        a.operator_id,
+        a.scale_code,
+        a.count_time,
+        a.is_count
+        FROM
+        pss_inventory_count_details a
+        left join pss_inventory_count b on
+        a.task_no = b.task_no
+        and b.deleted = 0
+        left join pss_warehouse c on
+        b.warehouse_no = c.warehouse_no
+        and c.deleted = 0
+        left join pss_material d on
+        a.material_code = d.code
+        and d.deleted = 0
+        WHERE
+        a.deleted = 0
+        and d.batch_enable = '0') t
+        where 1 = 1
+        <if test="query.id != null">
+            AND t.id = #{query.id}
+        </if>
+        <if test="query.planNo != null and query.planNo != ''">
+            AND t.plan_no like concat('%', #{query.planNo}, '%')
+        </if>
+        <if test="query.warehouseNo != null and query.warehouseNo != ''">
+            AND t.warehouse_no = #{query.warehouseNo}
+        </if>
+        <if test="query.warehouseName != null and query.warehouseName != ''">
+            AND t.warehouseName like concat('%', #{query.warehouseName}, '%')
+        </if>
+        <if test="query.state != null and query.state != ''">
+            AND t.state = #{query.state}
+        </if>
+        <if test="query.materialCode != null and query.materialCode != ''">
+            AND t.material_code like concat('%', #{query.materialCode}, '%')
+        </if>
+        <if test="query.materialName != null and query.materialName != ''">
+            AND t.materialName like concat('%', #{query.materialName}, '%')
+        </if>
+        <if test="query.batchNum != null and query.batchNum != ''">
+            AND t.batch_num like concat('%', #{query.batchNum}, '%')
+        </if>
+        <if test="query.supplierName != null and query.supplierName != ''">
+            AND t.supplierName like concat('%', #{query.supplierName}, '%')
+        </if>
+        <if test="query.brand != null and query.brand != ''">
+            AND t.brand like concat('%', #{query.brand}, '%')
+        </if>
+        <if test="query.model != null and query.model != ''">
+            AND t.model like concat('%', #{query.model}, '%')
+        </if>
+        <if test="query.spec != null and query.spec != ''">
+            AND t.spec like concat('%', #{query.spec}, '%')
+        </if>
+        <if test="query.origin != null and query.origin != ''">
+            AND t.origin like concat('%', #{query.origin}, '%')
+        </if>
+        <if test="query.isCount != null">
+            AND t.is_count = #{query.isCount}
+        </if>
+        <if test="query.taskNoList != null and query.taskNoList.size() > 0">
+            AND t.task_no in
+            <foreach collection="query.taskNoList" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+</mapper>

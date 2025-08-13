@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.scalegroupinformation.ScaleGroupInformationMapper">
+
+    <sql id="selectRecord">
+        SELECT
+        distinct
+        a.id,
+        a.scale_code,
+        c.description,
+        b.group_id,
+        d.group_name,
+        e.warehouse_no,
+        f.name as warehouse_name,
+        a.creator,
+        a.create_time,
+        a.updater,
+        a.update_time
+        FROM
+        pss_scale_group_information a
+        JOIN JSON_TABLE(
+        CONCAT('["', REPLACE(a.group_info, ',', '","'), '"]'),
+        "$[*]" COLUMNS (
+        group_id int PATH "$"
+        )
+        ) AS b
+        LEFT JOIN pss_scale_information c ON
+        a.scale_code = c.scale_code
+        and c.deleted = 0
+        LEFT JOIN pss_group_manage d ON
+        b.group_id = d.id
+        and d.deleted = 0
+        LEFT JOIN pss_day_end_material_group e ON
+        b.group_id = e.group_id
+        and e.deleted = 0
+        LEFT JOIN pss_warehouse f ON
+        e.warehouse_no = f.warehouse_no
+        and f.deleted = 0
+        WHERE
+        a.deleted = 0
+        and a.group_info IS NOT NULL
+        and a.group_info != ''
+        <if test="query.id != null">
+            AND a.id = #{query.id}
+        </if>
+        <if test="query.scaleCode != null and query.scaleCode != ''">
+            AND a.scale_code like  concat('%',#{query.scaleCode},'%')
+        </if>
+        <if test="query.description != null and query.description != ''">
+            AND c.description like concat('%',#{query.description},'%')
+        </if>
+        <if test="query.groupId != null">
+            AND b.group_id = #{query.groupId}
+        </if>
+        <if test="query.groupName != null and query.groupName != ''">
+            AND d.group_name like concat('%',#{query.groupName},'%')
+        </if>
+        <if test="query.warehouseNo != null and query.warehouseNo != ''">
+            AND e.warehouse_no like concat('%',#{query.warehouseNo},'%')
+        </if>
+        <if test="query.warehouseName != null and query.warehouseName != ''">
+            AND f.name like concat('%',#{query.warehouseName},'%')
+        </if>
+        order by
+        scale_code,
+        group_id,
+        warehouse_no
+    </sql>
+
+    <select id="selectPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.scalegroupinformation.vo.ScaleGroupInformationRespVO">
+        <include refid="selectRecord"/>
+    </select>
+
+    <select id="selectWithoutPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.scalegroupinformation.vo.ScaleGroupInformationRespVO">
+        <include refid="selectRecord"/>
+    </select>
+
+</mapper>

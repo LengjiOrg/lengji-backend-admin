@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.purchaseorderdetails.PurchaseOrderDetailsMapper">
+
+    <sql id="selectRecord">
+        SELECT
+        b.id,
+        b.order_no,
+        b.order_date,
+        b.order_type,
+        b.settlement_type,
+        b.supplier_code,
+        c.name AS supplierName,
+        a.manufacturer_code,
+        d.name AS manufacturerName,
+        b.state,
+        b.audit_status,
+        b.process_instance_id,
+        a.id as details_id,
+        a.material_code,
+        g.name as materialName,
+        g.batch_enable,
+        a.arrival_date,
+        a.quantity,
+        a.unit_name,
+        a.pieces_qty,
+        a.pieces_unit_name,
+        a.brand,
+        a.spec,
+        a.model,
+        a.origin,
+        a.fresh_type,
+        a.origin_type,
+        a.tax_price,
+        a.tax_rate,
+        a.description,
+        e.lastDeliveryDate,
+        e.storeQty,
+        e.storePiecesQty,
+        e.storeQtyDiff,
+        e.storePiecesQtyDiff,
+        f.returnQty,
+        f.returnPiecesQty
+        FROM
+        pss_purchase_order_details a
+        LEFT JOIN pss_purchase_order b ON
+        a.order_no = b.order_no
+        and b.deleted = 0
+        LEFT JOIN pss_supplier c ON
+        b.supplier_code = c.code
+        and c.deleted = 0
+        LEFT JOIN pss_supplier d on
+        a.manufacturer_code = d.code
+        and d.deleted = 0
+        LEFT JOIN (
+        SELECT
+        purchase_order_no,
+        material_code,
+        max(delivery_date) AS lastDeliveryDate,
+        SUM(actual_qty) AS storeQty,
+        SUM(actual_pieces_qty) AS storePiecesQty,
+        SUM(actual_qty - planned_qty) AS storeQtyDiff,
+        SUM(actual_pieces_qty - planned_pieces_qty) AS storePiecesQtyDiff
+        FROM
+        pss_purchase_delivery
+        where
+        deleted = 0
+        GROUP BY
+        purchase_order_no,
+        material_code) e on
+        a.order_no = e.purchase_order_no
+        and a.material_code = e.material_code
+        left join (
+        SELECT
+        b.purchase_order_no ,
+        a.material_code,
+        SUM(a.actual_qty) AS returnQty,
+        SUM(a.actual_pieces_qty) AS returnPiecesQty
+        FROM
+        pss_purchase_return a
+        left join pss_purchase_delivery b
+        on
+        a.delivery_no = b.delivery_no
+        and b.deleted = 0
+        where
+        a.deleted = 0
+        GROUP BY
+        b.purchase_order_no,
+        a.material_code) f on
+        a.order_no = f.purchase_order_no
+        and a.material_code = f.material_code
+        left join pss_material g on
+        g.code = a.material_code
+        and g.deleted = 0
+        where
+        a.deleted = 0
+        <if test="query.id != null">
+            AND b.id = #{query.id}
+        </if>
+        <if test="query.detailId != null">
+            AND a.id = #{query.detailId}
+        </if>
+        <if test="query.orderNo != null and query.orderNo != ''">
+            AND b.order_no like CONCAT('%', #{query.orderNo}, '%')
+        </if>
+        <if test="query.orderDateStart != null and query.orderDateStart !=''">
+            AND b.order_date >= date(#{query.orderDateStart})
+        </if>
+        <if test="query.orderDateEnd != null and query.orderDateEnd !=''">
+            AND b.order_date <![CDATA[ <= ]]> date(#{query.orderDateEnd})
+        </if>
+        <if test="query.orderType != null and query.orderType != ''">
+            AND b.order_type = #{query.orderType}
+        </if>
+        <if test="query.supplierCode != null and query.supplierCode != ''">
+            AND b.supplier_code like  CONCAT('%', #{query.supplierCode}, '%')
+        </if>
+        <if test="query.supplierName != null and query.supplierName != ''">
+            AND c.name like  CONCAT('%', #{query.supplierName}, '%')
+        </if>
+        <if test="query.manufacturerCode != null and query.manufacturerCode != ''">
+            AND a.manufacturer_code like  CONCAT('%', #{query.manufacturerCode}, '%')
+        </if>
+        <if test="query.manufacturerName != null and query.manufacturerName != ''">
+            AND d.name like  CONCAT('%', #{query.manufacturerName}, '%')
+        </if>
+        <if test="query.settlementType != null and query.settlementType != ''">
+            AND b.settlement_type = #{query.settlementType}
+        </if>
+        <if test="query.state != null and query.state != ''">
+            AND b.state = #{query.state}
+        </if>
+        <if test="query.auditStatus != null and query.auditStatus != ''">
+            AND b.audit_status in
+            <foreach collection="query.auditStatus.split(',')" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query.materialCode != null and query.materialCode != ''">
+            AND a.material_code like CONCAT('%', #{query.materialCode}, '%')
+        </if>
+        <if test="query.materialName != null and query.materialName != ''">
+            AND g.name like  CONCAT('%', #{query.materialName}, '%')
+        </if>
+        <if test="query.quantity != null">
+            AND a.quantity = #{query.quantity}
+        </if>
+        <if test="query.piecesQty != null">
+            AND a.pieces_qty = #{query.piecesQty}
+        </if>
+        <if test="query.arrivalDateStart != null and query.arrivalDateStart != ''">
+            AND a.arrival_date >= date(#{query.arrivalDateStart})
+        </if>
+        <if test="query.arrivalDateEnd != null and query.arrivalDateEnd != ''">
+            AND a.arrival_date <![CDATA[ <= ]]> date(#{query.arrivalDateEnd})
+        </if>
+        <if test="query.arrivalQuantity != null">
+            AND a.arrival_quantity = #{query.arrivalQuantity}
+        </if>
+        <if test="query.arrivalPiecesQty != null">
+            AND a.arrival_pieces_qty = #{query.arrivalPiecesQty}
+        </if>
+        <if test="query.piecesUnitName != null and query.piecesUnitName != ''">
+            AND a.pieces_unit_name = #{query.piecesUnitName}
+        </if>
+        <if test="query.unitName != null and query.unitName != ''">
+            AND a.unit_name = #{query.unitName}
+        </if>
+        <if test="query.brand != null and query.brand != ''">
+            AND a.brand like  CONCAT('%', #{query.brand}, '%')
+        </if>
+        <if test="query.model != null and query.model != ''">
+            AND a.model like  CONCAT('%', #{query.model}, '%')
+        </if>
+        <if test="query.spec != null and query.spec != ''">
+            AND a.spec like  CONCAT('%', #{query.spec}, '%')
+        </if>
+        <if test="query.origin != null and query.origin != ''">
+            AND a.origin like  CONCAT('%', #{query.origin}, '%')
+        </if>
+        <if test="query.freshType != null and query.freshType != ''">
+            AND a.fresh_type = #{query.freshType}
+        </if>
+        <if test="query.originType != null and query.originType != ''">
+            AND a.origin_type = #{query.originType}
+        </if>
+        <if test="query.taxPrice != null">
+            AND a.tax_price = #{query.taxPrice}
+        </if>
+        <if test="query.taxRate != null">
+            AND a.tax_rate = #{query.taxRate}
+        </if>
+        <if test="query.description != null and query.description != ''">
+            AND a.description like CONCAT('%', #{query.description}, '%')
+        </if>
+        ORDER BY a.id DESC
+    </sql>
+
+    <!-- 查询采购订单明细（支持分页） -->
+    <select id="selectPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.purchaseorder.vo.PurchaseOrderDetailsVO">
+        <include refid="selectRecord"/>
+    </select>
+
+    <select id="selectWithoutPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.purchaseorder.vo.PurchaseOrderDetailsVO">
+        <include refid="selectRecord"/>
+    </select>
+
+</mapper>

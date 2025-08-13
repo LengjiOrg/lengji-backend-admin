@@ -1,0 +1,860 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.erp.dal.mysql.forecastSales.ErpForecastSalesMapper">
+
+  <!-- 将动态条件提取到单独的 SQL 片段 -->
+  <sql id="dynamicConditions">
+    <if test="reqVO.shopCode != null and reqVO.shopCode != ''">
+      AND sale.shopCode = #{reqVO.shopCode}
+    </if>
+    <if test="reqVO.itemCode != null and reqVO.itemCode != ''">
+      AND sale.itemCode = #{reqVO.itemCode}
+    </if>
+    <if test="reqVO.shopCodeList != null and reqVO.shopCodeList.size() > 0">
+      AND sale.shopCode IN
+      <foreach item="spCode" collection="reqVO.shopCodeList" open="(" separator="," close=")">
+        #{spCode}
+      </foreach>
+    </if>
+    <if test="reqVO.itemCodeList != null and reqVO.itemCodeList.size() > 0">
+      AND sale.itemCode IN
+      <foreach item="itCode" collection="reqVO.itemCodeList" open="(" separator="," close=")">
+        #{itCode}
+      </foreach>
+    </if>
+    <if test="reqVO.ignorePercentFlag != null">
+      AND item.ignorePercent = #{reqVO.ignorePercentFlag}
+    </if>
+    <if test="reqVO.sauceFlag != null">
+      <choose>
+        <when test="reqVO.sauceFlag">
+          AND item.itemType = '调料'
+        </when>
+        <otherwise>
+          AND item.itemType != '调料'
+        </otherwise>
+      </choose>
+    </if>
+  </sql>
+
+  <select id="selectSalesDataListByReqVO"
+    resultType="cn.iocoder.yudao.module.erp.controller.admin.forecastSales.vo.staticSales.ErpForecastHisShopItemRespVO">
+    select sale.businessDate as saleDate,
+    <choose>
+      <when test="reqVO.queryByShopFlag != null and reqVO.queryByShopFlag">
+        sale.shopCode as shopCode,
+        sale.shopName as shopName,
+      </when>
+      <otherwise>
+        item.itemCode as itemCode,
+        item.itemName as itemName,
+      </otherwise>
+    </choose>
+    <choose>
+      <when test="reqVO.unitType == '金额'">
+        <!-- 根据unitType判断查询金额或数量，再根据samePeriodType判断查询早配午配或库存 -->
+        SUM(
+        <choose>
+          <when test="reqVO.samePeriodType == '昨日库存和早配'">(sale.deliveryMorning +
+            sale.inventoryYesterday)
+          </when>
+          <when test="reqVO.samePeriodType == '早配'">sale.deliveryMorning</when>
+          <when test="reqVO.samePeriodType == '午配'">sale.deliveryNoon</when>
+          <when test="reqVO.samePeriodType == '晚上库存'">sale.inventoryToday</when>
+          <otherwise>GREATEST(0, (sale.deliveryMorning + sale.deliveryNoon + sale.inventoryYesterday
+            + sale.transferQuantity
+            - sale.orderAtMorning - sale.orderAtAfternoon - sale.returnQuantity -
+            sale.inventoryToday))
+          </otherwise>
+        </choose>
+        * sale.itemPrice
+        ) AS saleQty
+      </when>
+      <otherwise>
+        SUM(
+        <choose>
+          <when test="reqVO.samePeriodType == '昨日库存和早配'">(sale.deliveryMorning +
+            sale.inventoryYesterday)
+          </when>
+          <when test="reqVO.samePeriodType == '早配'">sale.deliveryMorning</when>
+          <when test="reqVO.samePeriodType == '午配'">sale.deliveryNoon</when>
+          <when test="reqVO.samePeriodType == '晚上库存'">sale.inventoryToday</when>
+          <otherwise>GREATEST(0, (sale.deliveryMorning + sale.deliveryNoon + sale.inventoryYesterday
+            + sale.transferQuantity
+            - sale.orderAtMorning - sale.orderAtAfternoon - sale.returnQuantity -
+            sale.inventoryToday))
+          </otherwise>
+        </choose>
+        ) AS saleQty
+      </otherwise>
+    </choose>
+    from default.SalesData sale
+    INNER JOIN default.Item item ON sale.itemCode = item.itemCode
+    where sale.businessDate between #{reqVO.startDate} and #{reqVO.endDate}
+    <!--        <choose>-->
+    <!--            <when test="reqVO.samePeriodType == '应计销售'">and item.itemCode not in ('11001000','11002000', '11003000','11004000','11005000','11006000')</when>-->
+    <!--            <otherwise>and item.itemCode != '11001000'</otherwise>-->
+    <!--        </choose>-->
+    <include refid="dynamicConditions"/>
+    <choose>
+      <when test="reqVO.queryByShopFlag != null and reqVO.queryByShopFlag">
+        group by sale.businessDate, sale.shopCode, sale.shopName
+        order by sale.businessDate, sale.shopCode
+      </when>
+      <otherwise>
+        group by sale.businessDate, item.itemCode, item.itemName
+        order by sale.businessDate, item.itemCode
+      </otherwise>
+    </choose>
+  </select>
+
+  <select id="selectSalesDetailByReqVO"
+    resultType="cn.iocoder.yudao.module.erp.controller.admin.forecastSales.vo.staticSales.ErpForecastHisShopItemRespVO">
+    select
+    sale.businessDate as saleDate,
+    sale.shopCode as shopCode,
+    sale.shopName as shopName,
+    sale.itemCode as itemCode,
+    sale.itemName as itemName,
+    sale.itemPrice as itemPrice,
+    sale.emptyMorning as emptyMorning,
+    sale.emptyAfternoon as emptyAfternoon,
+    sale.deliveryMorning as deliveryMorning,
+    sale.deliveryNoon as deliveryNoon,
+    sale.salesBefore07 as saleQty7,
+    sale.salesBefore08 as saleQty8,
+    sale.salesBefore09 as saleQty9,
+    sale.salesBefore10 as saleQty10,
+    sale.salesBefore11 as saleQty11,
+    sale.salesBefore12 as saleQty12,
+    sale.salesBefore13 as saleQty13,
+    sale.salesBefore14 as saleQty14,
+    sale.salesBefore15 as saleQty15,
+    sale.salesBefore16 as saleQty16,
+    sale.salesBefore17 as saleQty17,
+    sale.salesBefore18 as saleQty18,
+    sale.salesBefore19 as saleQty19,
+    sale.salesBefore20 as saleQty20,
+    sale.salesAfter20 as saleQty21,
+    sale.salesAll as saleAllDay
+    from default.SalesData sale
+    INNER JOIN default.Item item ON sale.itemCode = item.itemCode
+    where sale.businessDate between #{reqVO.startDate} and #{reqVO.endDate}
+    <include refid="dynamicConditions"/>
+  </select>
+
+  <!-- 分页查询 XML -->
+  <select id="selectSalesDetailByReqVOPaged"
+    resultType="cn.iocoder.yudao.module.erp.controller.admin.forecastSales.vo.staticSales.ErpForecastHisShopItemRespVO">
+    select
+    sale.businessDate as saleDate,
+    sale.shopCode as shopCode,
+    sale.shopName as shopName,
+    sale.itemCode as itemCode,
+    sale.itemName as itemName,
+    sale.itemPrice as itemPrice,
+    sale.emptyMorning as emptyMorning,
+    sale.emptyAfternoon as emptyAfternoon,
+    sale.inventoryYesterday as inventoryYesterday,
+    sale.deliveryMorning as deliveryMorning,
+    sale.deliveryNoon as deliveryNoon,
+    sale.orderAtMorning as orderAtMorning,
+    sale.orderAtAfternoon as orderAtAfternoon,
+    sale.salesBefore07 as saleQty7,
+    sale.salesBefore08 as saleQty8,
+    sale.salesBefore09 as saleQty9,
+    sale.salesBefore10 as saleQty10,
+    sale.salesBefore11 as saleQty11,
+    sale.salesBefore12 as saleQty12,
+    sale.salesBefore13 as saleQty13,
+    sale.salesBefore14 as saleQty14,
+    sale.salesBefore15 as saleQty15,
+    sale.salesBefore16 as saleQty16,
+    sale.salesBefore17 as saleQty17,
+    sale.salesBefore18 as saleQty18,
+    sale.salesBefore19 as saleQty19,
+    sale.salesBefore20 as saleQty20,
+    sale.salesAfter20 as saleQty21,
+    sale.salesAll as saleAllDay
+    FROM SalesData sale
+    WHERE sale.businessDate BETWEEN #{reqVO.startDate} AND #{reqVO.endDate}
+    <if test="reqVO.itemCode != null and reqVO.itemCode != ''">
+      and sale.itemCode = #{reqVO.itemCode}
+    </if>
+    ORDER BY sale.businessDate, sale.itemCode
+    LIMIT #{reqVO.offset}, #{reqVO.limit}
+  </select>
+
+  <select id="countSalesData" resultType="long">
+    SELECT COUNT(*)
+    FROM SalesData sale
+    WHERE sale.businessDate BETWEEN #{reqVO.startDate} AND #{reqVO.endDate}
+    <if test="reqVO.itemCode != null and reqVO.itemCode != ''">
+      and sale.itemCode = #{reqVO.itemCode}
+    </if>
+  </select>
+
+  <select id="selectAccruedListPageByReqVO"
+    resultType="cn.iocoder.yudao.module.erp.controller.admin.forecastSales.vo.staticSales.ErpForecastHisShopItemRespVO">
+    select sale.businessDate as saleDate,
+    sale.shopCode as shopCode,
+    sale.shopName as shopName,
+    sale.itemCode as itemCode,
+    sale.itemName as itemName,
+    sale.itemPrice as itemPrice,
+    <choose>
+      <when test="reqVO.unitType == '金额'">
+        sale.salesAbsQty * sale.itemPrice as saleQty
+      </when>
+      <otherwise>
+        sale.salesAbsQty as saleQty
+      </otherwise>
+    </choose>
+    <choose>
+      <when test="reqVO.unitType == '金额'">
+        <!-- 根据unitType判断查询金额或数量，再根据samePeriodType判断查询早配午配或库存 -->
+        <choose>
+          <when test="reqVO.samePeriodType == '昨日库存和早配'">(sale.deliveryMorning +
+            sale.inventoryYesterday)
+          </when>
+          <when test="reqVO.samePeriodType == '早配'">sale.deliveryMorning</when>
+          <when test="reqVO.samePeriodType == '午配'">sale.deliveryNoon</when>
+          <when test="reqVO.samePeriodType == '晚上库存'">sale.inventoryToday</when>
+          <otherwise>sale.salesAbsQty</otherwise>
+        </choose>
+        * sale.itemPrice AS saleQty
+      </when>
+      <otherwise>
+        <choose>
+          <when test="reqVO.samePeriodType == '昨日库存和早配'">(sale.deliveryMorning +
+            sale.inventoryYesterday)
+          </when>
+          <when test="reqVO.samePeriodType == '早配'">sale.deliveryMorning</when>
+          <when test="reqVO.samePeriodType == '午配'">sale.deliveryNoon</when>
+          <when test="reqVO.samePeriodType == '晚上库存'">sale.inventoryToday</when>
+          <otherwise>sale.salesAbsQty</otherwise>
+        </choose>
+        AS saleQty
+      </otherwise>
+    </choose>
+    from data_warehouse.ShopItemAccruedSalesData sale
+    INNER JOIN data_warehouse.Item item ON sale.itemCode = item.itemCode
+    where sale.businessDate between #{reqVO.startDate} and #{reqVO.endDate}
+    <choose>
+      <when test="reqVO.samePeriodType == '应计销售'">and item.itemCode not in
+        ('11001000','11002000', '11003000','11004000','11005000','11006000')
+      </when>
+      <otherwise>and item.itemCode != '11001000'</otherwise>
+    </choose>
+    <include refid="dynamicConditions"/>
+    <if test="reqVO.distributeFlag != null and reqVO.distributeFlag = true">
+      AND item.distribute = true
+    </if>
+    order by sale.businessDate, sale.shopCode, sale.itemCode
+  </select>
+
+  <select id="selectAccruedGroupByShopOrItemListPageByReqVO"
+    resultType="cn.iocoder.yudao.module.erp.controller.admin.forecastSales.vo.staticSales.ErpForecastHisShopItemRespVO">
+    select sale.businessDate as saleDate,
+    <choose>
+      <when test="reqVO.queryByShopFlag != null and reqVO.queryByShopFlag">
+        sale.shopCode as shopCode,
+        sale.shopName as shopName,
+      </when>
+      <otherwise>
+        item.itemCode as itemCode,
+        item.itemName as itemName,
+      </otherwise>
+    </choose>
+    <choose>
+      <when test="reqVO.unitType == '金额'">
+        <!-- 根据unitType判断查询金额或数量，再根据samePeriodType判断查询早配午配或库存 -->
+        SUM(
+        <choose>
+          <when test="reqVO.samePeriodType == '昨日库存和早配'">(sale.deliveryMorning +
+            sale.inventoryYesterday)
+          </when>
+          <when test="reqVO.samePeriodType == '早配'">sale.deliveryMorning</when>
+          <when test="reqVO.samePeriodType == '午配'">sale.deliveryNoon</when>
+          <when test="reqVO.samePeriodType == '晚上库存'">sale.inventoryToday</when>
+          <otherwise>sale.salesAbsQty</otherwise>
+        </choose>
+        * sale.itemPrice
+        ) AS saleQty
+      </when>
+      <otherwise>
+        SUM(
+        <choose>
+          <when test="reqVO.samePeriodType == '昨日库存和早配'">(sale.deliveryMorning +
+            sale.inventoryYesterday)
+          </when>
+          <when test="reqVO.samePeriodType == '早配'">sale.deliveryMorning</when>
+          <when test="reqVO.samePeriodType == '午配'">sale.deliveryNoon</when>
+          <when test="reqVO.samePeriodType == '晚上库存'">sale.inventoryToday</when>
+          <otherwise>sale.salesAbsQty</otherwise>
+        </choose>
+        ) AS saleQty
+      </otherwise>
+    </choose>
+    from data_warehouse.ShopItemAccruedSalesData sale
+    INNER JOIN data_warehouse.Item item ON sale.itemCode = item.itemCode
+    where sale.businessDate between #{reqVO.startDate} and #{reqVO.endDate}
+    <choose>
+      <when test="reqVO.samePeriodType == '应计销售'">and item.itemCode not in
+        ('11001000','11002000', '11003000','11004000','11005000','11006000')
+      </when>
+      <otherwise>and item.itemCode != '11001000'</otherwise>
+    </choose>
+    <include refid="dynamicConditions"/>
+    <choose>
+      <when test="reqVO.queryByShopFlag != null and reqVO.queryByShopFlag">
+        group by sale.businessDate, sale.shopCode, sale.shopName
+        order by sale.businessDate, sale.shopCode
+      </when>
+      <otherwise>
+        group by sale.businessDate, item.itemCode, item.itemName
+        order by sale.businessDate, item.itemCode
+      </otherwise>
+    </choose>
+  </select>
+
+  <select id="selectActualListPageByReqVO"
+    resultType="cn.iocoder.yudao.module.erp.controller.admin.forecastSales.vo.staticSales.ErpForecastHisShopItemRespVO">
+    select sale.businessDate as saleDate,
+    sale.shopCode as shopCode,
+    sale.shopName as shopName,
+    sale.itemCode as itemCode,
+    sale.itemName as itemName,
+    sale.itemPrice as itemPrice,
+    <choose>
+      <when test="reqVO.unitType == '金额'">
+        sale.salesAllQty * sale.itemPrice as saleQty
+      </when>
+      <otherwise>
+        sale.salesAllQty as saleQty
+      </otherwise>
+    </choose>
+    from data_warehouse.ShopItemActualSalesData sale
+    INNER JOIN data_warehouse.Item item ON sale.itemCode = item.itemCode
+    where sale.businessDate between #{reqVO.startDate} and #{reqVO.endDate}
+    and item.itemCode not in ('11002000', '11003000','11004000','11005000','11006000')
+    <include refid="dynamicConditions"/>
+    order by sale.businessDate, sale.shopCode, sale.itemCode
+  </select>
+
+  <select id="selectActualGroupByShopOrItemListPageByReqVO"
+    resultType="cn.iocoder.yudao.module.erp.controller.admin.forecastSales.vo.staticSales.ErpForecastHisShopItemRespVO">
+    select sale.businessDate as saleDate,
+    <choose>
+      <when test="reqVO.queryByShopFlag != null and reqVO.queryByShopFlag">
+        sale.shopCode as shopCode,
+        sale.shopName as shopName,
+      </when>
+      <otherwise>
+        item.itemCode as itemCode,
+        item.itemName as itemName,
+      </otherwise>
+    </choose>
+    <choose>
+      <when test="reqVO.unitType == '金额'">
+        sum(sale.salesAllQty * sale.itemPrice) as saleQty
+      </when>
+      <otherwise>
+        sum(sale.salesAllQty) as saleQty
+      </otherwise>
+    </choose>
+    from data_warehouse.ShopItemActualSalesData sale
+    INNER JOIN data_warehouse.Item item ON sale.itemCode = item.itemCode
+    where sale.businessDate between #{reqVO.startDate} and #{reqVO.endDate}
+    and item.itemCode not in ('11002000', '11003000','11004000','11005000','11006000')
+    <include refid="dynamicConditions"/>
+    <choose>
+      <when test="reqVO.queryByShopFlag != null and reqVO.queryByShopFlag">
+        group by sale.businessDate, sale.shopCode, sale.shopName
+        order by sale.businessDate, sale.shopCode
+      </when>
+      <otherwise>
+        group by sale.businessDate, item.itemCode, item.itemName
+        order by sale.businessDate, item.itemCode
+      </otherwise>
+    </choose>
+  </select>
+
+  <select id="selectWeekAccruedGroupByShopOrItemListPageByReqVO"
+    resultType="cn.iocoder.yudao.module.erp.controller.admin.forecastSales.vo.staticSales.ErpForecastHisShopItemRespVO">
+    SELECT
+    firstDate AS saleDate,
+    <choose>
+      <when test="reqVO.queryByShopFlag != null and reqVO.queryByShopFlag">
+        shopCode as shopCode,
+        shopName as shopName,
+      </when>
+      <otherwise>
+        itemCode as itemCode,
+        itemName as itemName,
+      </otherwise>
+    </choose>
+    CONCAT(
+    formatDateTime(firstDate, '%Y-%m-%d'),
+    ' - ',
+    formatDateTime(lastDate, '%Y-%m-%d'),
+    ' (第', toString(week), '周)'
+    ) AS intervalTitle,
+    saleQty
+    FROM (
+    SELECT
+    -- 这里用销售日期所属周的周一日期作为 firstDate
+    toMonday(toDate(sale.businessDate)) AS firstDate,
+    -- 该周周一 + 6天作为 lastDate
+    toMonday(toDate(sale.businessDate)) + 6 AS lastDate,
+    -- 基于周一计算周数
+    toWeek(toMonday(toDate(sale.businessDate))) AS week,
+    <choose>
+      <when test="reqVO.queryByShopFlag != null and reqVO.queryByShopFlag">
+        sale.shopCode,
+        sale.shopName,
+      </when>
+      <otherwise>
+        sale.itemCode,
+        sale.itemName,
+      </otherwise>
+    </choose>
+    <choose>
+      <when test="reqVO.unitType == '金额'">
+        <!-- 根据unitType判断查询金额或数量，再根据samePeriodType判断查询早配午配或库存 -->
+        SUM(
+        <choose>
+          <when test="reqVO.samePeriodType == '昨日库存和早配'">(sale.deliveryMorning +
+            sale.inventoryYesterday)
+          </when>
+          <when test="reqVO.samePeriodType == '早配'">sale.deliveryMorning</when>
+          <when test="reqVO.samePeriodType == '午配'">sale.deliveryNoon</when>
+          <when test="reqVO.samePeriodType == '晚上库存'">sale.inventoryToday</when>
+          <otherwise>sale.salesAbsQty</otherwise>
+        </choose>
+        * sale.itemPrice
+        ) AS saleQty
+      </when>
+      <otherwise>
+        SUM(
+        <choose>
+          <when test="reqVO.samePeriodType == '昨日库存和早配'">(sale.deliveryMorning +
+            sale.inventoryYesterday)
+          </when>
+          <when test="reqVO.samePeriodType == '早配'">sale.deliveryMorning</when>
+          <when test="reqVO.samePeriodType == '午配'">sale.deliveryNoon</when>
+          <when test="reqVO.samePeriodType == '晚上库存'">sale.inventoryToday</when>
+          <otherwise>sale.salesAbsQty</otherwise>
+        </choose>
+        ) AS saleQty
+      </otherwise>
+    </choose>
+    FROM data_warehouse.ShopItemAccruedSalesData sale
+    INNER JOIN data_warehouse.Item item
+    ON sale.itemCode = item.itemCode
+    where sale.businessDate BETWEEN #{reqVO.startDate} AND #{reqVO.endDate}
+    <choose>
+      <when test="reqVO.samePeriodType == '应计销售'">and item.itemCode not in
+        ('11001000','11002000', '11003000','11004000','11005000','11006000')
+      </when>
+      <otherwise>and item.itemCode != '11001000'</otherwise>
+    </choose>
+    <include refid="dynamicConditions"/>
+    GROUP BY
+    toYear(firstDate),
+    week,
+    firstDate,
+    <choose>
+      <when test="reqVO.queryByShopFlag != null and reqVO.queryByShopFlag">
+        sale.shopCode,
+        sale.shopName
+        ) AS weekly_data
+        ORDER BY firstDate, shopCode
+      </when>
+      <otherwise>
+        sale.itemCode,
+        sale.itemName
+        ) AS weekly_data
+        ORDER BY firstDate, itemCode
+      </otherwise>
+    </choose>
+  </select>
+
+  <select id="selectWeekActualGroupByShopOrItemListPageByReqVO"
+    resultType="cn.iocoder.yudao.module.erp.controller.admin.forecastSales.vo.staticSales.ErpForecastHisShopItemRespVO">
+    SELECT
+    firstDate AS saleDate,
+    <choose>
+      <when test="reqVO.queryByShopFlag != null and reqVO.queryByShopFlag">
+        shopCode as shopCode,
+        shopName as shopName,
+      </when>
+      <otherwise>
+        itemCode as itemCode,
+        itemName as itemName,
+      </otherwise>
+    </choose>
+    CONCAT(
+    formatDateTime(firstDate, '%Y-%m-%d'),
+    ' - ',
+    formatDateTime(lastDate, '%Y-%m-%d'),
+    ' (第', toString(week), '周)'
+    ) AS intervalTitle,
+    saleQty
+    FROM (
+    SELECT
+    -- 这里用销售日期所属周的周一日期作为 firstDate
+    toMonday(toDate(sale.businessDate)) AS firstDate,
+    -- 该周周一 + 6天作为 lastDate
+    toMonday(toDate(sale.businessDate)) + 6 AS lastDate,
+    -- 基于周一计算周数
+    toWeek(toMonday(toDate(sale.businessDate))) AS week,
+    <choose>
+      <when test="reqVO.queryByShopFlag != null and reqVO.queryByShopFlag">
+        sale.shopCode,
+        sale.shopName,
+      </when>
+      <otherwise>
+        sale.itemCode,
+        sale.itemName,
+      </otherwise>
+    </choose>
+    <choose>
+      <when test="reqVO.unitType == '金额'">
+        SUM(sale.salesAllQty * sale.itemPrice) AS saleQty
+      </when>
+      <otherwise>
+        SUM(sale.salesAllQty) AS saleQty
+      </otherwise>
+    </choose>
+    FROM data_warehouse.ShopItemActualSalesData sale
+    INNER JOIN data_warehouse.Item item
+    ON sale.itemCode = item.itemCode
+    where sale.businessDate BETWEEN #{reqVO.startDate} AND #{reqVO.endDate}
+    and item.itemCode not in ('11002000', '11003000','11004000','11005000','11006000')
+    <include refid="dynamicConditions"/>
+    GROUP BY
+    toYear(firstDate),
+    week,
+    firstDate,
+    <choose>
+      <when test="reqVO.queryByShopFlag != null and reqVO.queryByShopFlag">
+        sale.shopCode,
+        sale.shopName
+        ) AS weekly_data
+        ORDER BY firstDate, shopCode
+      </when>
+      <otherwise>
+        sale.itemCode,
+        sale.itemName
+        ) AS weekly_data
+        ORDER BY firstDate, itemCode
+      </otherwise>
+    </choose>
+  </select>
+
+  <select id="selectActualSamePeriodSalesItemListPageByReqVO"
+    resultType="cn.iocoder.yudao.module.erp.controller.admin.forecastSales.vo.staticSales.ErpForecastHisShopItemRespVO">
+    SELECT
+    businessDate as saleDate,
+    item.itemCode as itemCode,
+    item.itemName as itemName,
+    CASE toDayOfWeek(businessDate)
+    WHEN 1 THEN '星期一'
+    WHEN 2 THEN '星期二'
+    WHEN 3 THEN '星期三'
+    WHEN 4 THEN '星期四'
+    WHEN 5 THEN '星期五'
+    WHEN 6 THEN '星期六'
+    WHEN 7 THEN '星期日'
+    END AS saleWeekDay,
+    <choose>
+      <when test="reqVO.unitType == '金额'">
+        SUM(sale.salesAllQty * sale.itemPrice) AS saleQty
+      </when>
+      <otherwise>
+        SUM(sale.salesAllQty) AS saleQty
+      </otherwise>
+    </choose>
+    FROM data_warehouse.ShopItemActualSalesData sale
+    INNER JOIN data_warehouse.Item item
+    ON sale.itemCode = item.itemCode
+    where sale.businessDate BETWEEN #{reqVO.startDate} AND #{reqVO.endDate}
+    <!-- 按星期几过滤 ClickHouse 中 1=周一,7=周日 -->
+    <if test="reqVO.weekday != null">
+      AND toDayOfWeek(sale.businessDate) = #{reqVO.weekday}
+    </if>
+    <include refid="dynamicConditions"/>
+    GROUP BY
+    businessDate,
+    item.itemCode,
+    item.itemName
+    ORDER BY item.itemCode
+  </select>
+
+  <select id="selectAccruedSamePeriodSalesItemListPageByReqVO"
+    resultType="cn.iocoder.yudao.module.erp.controller.admin.forecastSales.vo.staticSales.ErpForecastHisShopItemRespVO">
+    SELECT
+    businessDate as saleDate,
+    item.itemCode as itemCode,
+    item.itemName as itemName,
+    CASE toDayOfWeek(businessDate)
+    WHEN 1 THEN '星期一'
+    WHEN 2 THEN '星期二'
+    WHEN 3 THEN '星期三'
+    WHEN 4 THEN '星期四'
+    WHEN 5 THEN '星期五'
+    WHEN 6 THEN '星期六'
+    WHEN 7 THEN '星期日'
+    END AS saleWeekDay,
+    <choose>
+      <!-- 根据unitType判断查询金额或数量 -->
+      <when test="reqVO.unitType == '金额'">
+        SUM((sale.deliveryMorning + sale.inventoryYesterday) * sale.itemPrice) AS
+        deliveryMorningAndYesInv,
+        SUM(sale.deliveryMorning * sale.itemPrice) AS deliveryMorning,
+        SUM(sale.deliveryNoon * sale.itemPrice) AS deliveryNoon,
+        SUM(sale.inventoryToday * sale.itemPrice) AS inventoryToday,
+        SUM(sale.salesAbsQty * sale.itemPrice) AS saleQty
+      </when>
+      <otherwise>
+        SUM((sale.deliveryMorning + sale.inventoryYesterday)) AS deliveryMorningAndYesInv,
+        SUM(sale.deliveryMorning) AS deliveryMorning,
+        SUM(sale.deliveryNoon) AS deliveryNoon,
+        SUM(sale.inventoryToday) AS inventoryToday,
+        SUM(sale.salesAbsQty) AS saleQty
+      </otherwise>
+    </choose>
+    FROM data_warehouse.ShopItemAccruedSalesData sale
+    INNER JOIN data_warehouse.Item item
+    ON sale.itemCode = item.itemCode
+    where sale.businessDate BETWEEN #{reqVO.startDate} AND #{reqVO.endDate}
+    <!-- 按星期几过滤 ClickHouse 中 1=周一,7=周日 -->
+    <if test="reqVO.weekday != null">
+      AND toDayOfWeek(sale.businessDate) = #{reqVO.weekday}
+    </if>
+    <include refid="dynamicConditions"/>
+    GROUP BY
+    businessDate,
+    item.itemCode,
+    item.itemName
+    ORDER BY businessDate,item.itemCode
+  </select>
+
+  <select id="selectDistributeAndSalesListByReqVO"
+    resultType="cn.iocoder.yudao.module.erp.controller.admin.forecastSales.vo.staticSales.ErpDistributeAndSalesRespVO">
+    SELECT
+    sale.businessDate as saleDate,
+    sale.itemPrice as itemPrice,
+    item.itemCode as itemCode,
+    item.itemName as itemName,
+    item.itemGroup as itemGroup,
+    CASE toDayOfWeek(sale.businessDate)
+    WHEN 1 THEN '星期一'
+    WHEN 2 THEN '星期二'
+    WHEN 3 THEN '星期三'
+    WHEN 4 THEN '星期四'
+    WHEN 5 THEN '星期五'
+    WHEN 6 THEN '星期六'
+    WHEN 7 THEN '星期日'
+    END AS saleWeekDay,
+    <choose>
+      <when test="reqVO.unitType == '金额'">
+        sum(sale.inventoryYesterday * sale.itemPrice) as inventoryYesterday,
+        sum((sale.deliveryMorning + sale.deliveryNoon - sale.orderAtMorning - sale.orderAtAfternoon)
+        *
+        sale.itemPrice) as distributeExcludeOrderToday,
+        sum(sale.inventoryToday * sale.itemPrice) as inventoryToday,
+        sum((sale.deliveryMorning + sale.deliveryNoon + sale.inventoryYesterday +
+        sale.transferQuantity
+        - sale.orderAtMorning - sale.orderAtAfternoon - sale.returnQuantity - sale.inventoryToday) *
+        sale.itemPrice) as absSale,
+        sum(actualSale.salesAllQty * actualSale.itemPrice) as actualSale,
+        sum(offlineSale.salesAll * offlineSale.itemPrice) as offlineSale,
+      </when>
+      <otherwise>
+        sum(sale.inventoryYesterday) as inventoryYesterday,
+        sum(sale.deliveryMorning + sale.deliveryNoon - sale.orderAtMorning - sale.orderAtAfternoon)
+        as distributeExcludeOrderToday,
+        sum(sale.inventoryToday) as inventoryToday,
+        sum(sale.deliveryMorning + sale.deliveryNoon + sale.inventoryYesterday +
+        sale.transferQuantity
+        - sale.orderAtMorning - sale.orderAtAfternoon - sale.returnQuantity - sale.inventoryToday)
+        as absSale,
+        sum(actualSale.salesAllQty) as actualSale,
+        sum(offlineSale.salesAll) as offlineSale,
+      </otherwise>
+    </choose>
+    actualSale - absSale as absActualDiff,
+    actualSale - offlineSale as onlineSale
+    FROM data_warehouse.ShopItemAccruedSalesData sale
+    INNER JOIN data_warehouse.Item item ON sale.itemCode = item.itemCode and item.ignorePercent =
+    false
+    LEFT JOIN data_warehouse.ShopItemActualSalesData actualSale ON actualSale.businessDate =
+    sale.businessDate and
+    actualSale.shopCode = sale.shopCode and actualSale.itemCode = sale.itemCode
+    LEFT JOIN data_warehouse.OfflineSalesData offlineSale ON offlineSale.businessDate =
+    sale.businessDate and
+    offlineSale.shopCode = sale.shopCode and offlineSale.itemCode = sale.itemCode
+    where sale.businessDate BETWEEN #{reqVO.startDate} AND #{reqVO.endDate}
+    <include refid="dynamicConditions"/>
+    GROUP BY
+    sale.businessDate,
+    sale.itemPrice,
+    item.itemCode,
+    item.itemName,
+    item.itemGroup
+    ORDER BY sale.businessDate,item.itemCode
+  </select>
+
+  <select id="selectShopList"
+    resultType="cn.iocoder.yudao.module.erp.controller.admin.forecastSales.vo.staticSales.ErpShopOrItemRespVO">
+    select shopCode as value,
+            shopName as label
+    from data_warehouse.Shop
+    order by shopCode
+  </select>
+  <select id="selectItemList"
+    resultType="cn.iocoder.yudao.module.erp.controller.admin.forecastSales.vo.staticSales.ErpShopOrItemRespVO">
+    select itemCode as value,
+            itemName as label
+    from default.Item
+    order by itemCode
+  </select>
+
+  <select id="selectItemPriceList"
+    resultType="cn.iocoder.yudao.module.erp.controller.admin.forecastSales.vo.staticSales.ErpItemPriceVO">
+    select itemCode,
+           itemName,
+           itemPrice
+    from default.Item
+    order by itemCode
+  </select>
+  <select id="getForecastDailySaleAmount"
+    resultType="cn.iocoder.yudao.module.erp.controller.admin.forecastSales.vo.staticSales.ErpForecastDetailRespVO">
+    select businessDate,
+           forecast
+    from data_warehouse.DailyForecastSaleAmount
+    where businessDate > #{reqVO.endDate}
+    order by businessDate
+  </select>
+  <select id="getTimeSales"
+    resultType="cn.iocoder.yudao.module.erp.controller.admin.forecastSales.vo.staticSales.ErpForecastHisShopItemRespVO">
+    select
+    sale.businessDate as saleDate,
+    item.itemCode as itemCode,
+    item.itemName as itemName,
+    sale.itemPrice as itemPrice,
+    CASE toDayOfWeek(sale.businessDate)
+    WHEN 1 THEN '星期一'
+    WHEN 2 THEN '星期二'
+    WHEN 3 THEN '星期三'
+    WHEN 4 THEN '星期四'
+    WHEN 5 THEN '星期五'
+    WHEN 6 THEN '星期六'
+    WHEN 7 THEN '星期日'
+    END AS saleWeekDay,
+    <choose>
+      <when test="reqVO.shopCodeList != null and reqVO.shopCodeList.size() > 0">
+        sale.shopCode as shopCode,
+        sale.shopName as shopName,
+      </when>
+      <otherwise/>
+    </choose>
+    <choose>
+      <when test="reqVO.unitType == '金额'">
+        SUM(
+        <choose>
+          <when test="reqVO.saleTime == 7">sale.salesBefore07</when>
+          <when test="reqVO.saleTime == 8">sale.salesBefore08</when>
+          <when test="reqVO.saleTime == 9">sale.salesBefore09</when>
+          <when test="reqVO.saleTime == 10">sale.salesBefore10</when>
+          <when test="reqVO.saleTime == 11">sale.salesBefore11</when>
+          <when test="reqVO.saleTime == 12">sale.salesBefore12</when>
+          <when test="reqVO.saleTime == 13">sale.salesBefore13</when>
+          <when test="reqVO.saleTime == 14">sale.salesBefore14</when>
+          <when test="reqVO.saleTime == 15">sale.salesBefore15</when>
+          <when test="reqVO.saleTime == 16">sale.salesBefore16</when>
+          <when test="reqVO.saleTime == 17">sale.salesBefore17</when>
+          <when test="reqVO.saleTime == 18">sale.salesBefore18</when>
+          <when test="reqVO.saleTime == 19">sale.salesBefore19</when>
+          <when test="reqVO.saleTime == 20">sale.salesBefore20</when>
+          <when test="reqVO.saleTime == 21">sale.salesAfter20</when>
+          <otherwise>sale.salesAllQty</otherwise>
+        </choose>
+        * sale.itemPrice
+        ) AS saleQty,
+        SUM(sale.salesAllQty * sale.itemPrice) as saleAllDay
+      </when>
+      <otherwise>
+        SUM(
+        <choose>
+          <when test="reqVO.saleTime == 7">sale.salesBefore07</when>
+          <when test="reqVO.saleTime == 8">sale.salesBefore08</when>
+          <when test="reqVO.saleTime == 9">sale.salesBefore09</when>
+          <when test="reqVO.saleTime == 10">sale.salesBefore10</when>
+          <when test="reqVO.saleTime == 11">sale.salesBefore11</when>
+          <when test="reqVO.saleTime == 12">sale.salesBefore12</when>
+          <when test="reqVO.saleTime == 13">sale.salesBefore13</when>
+          <when test="reqVO.saleTime == 14">sale.salesBefore14</when>
+          <when test="reqVO.saleTime == 15">sale.salesBefore15</when>
+          <when test="reqVO.saleTime == 16">sale.salesBefore16</when>
+          <when test="reqVO.saleTime == 17">sale.salesBefore17</when>
+          <when test="reqVO.saleTime == 18">sale.salesBefore18</when>
+          <when test="reqVO.saleTime == 19">sale.salesBefore19</when>
+          <when test="reqVO.saleTime == 20">sale.salesBefore20</when>
+          <when test="reqVO.saleTime == 21">sale.salesAfter20</when>
+          <otherwise>sale.salesAllQty</otherwise>
+        </choose>
+        ) AS saleQty,
+        SUM(sale.salesAllQty) as saleAllDay
+      </otherwise>
+    </choose>
+    from data_warehouse.ShopItemActualSalesData sale
+    INNER JOIN data_warehouse.Item item ON sale.itemCode = item.itemCode
+    where sale.businessDate between #{reqVO.startDate} and #{reqVO.endDate}
+    <include refid="dynamicConditions"/>
+    <choose>
+      <when test="reqVO.shopCodeList != null and reqVO.shopCodeList.size() > 0">
+        group by sale.businessDate, sale.shopCode, sale.shopName, item.itemCode, item.itemName,
+        sale.itemPrice
+        order by sale.businessDate, sale.shopCode, item.itemCode
+      </when>
+      <otherwise>
+        group by sale.businessDate, item.itemCode, item.itemName, sale.itemPrice
+        order by sale.businessDate, item.itemCode
+      </otherwise>
+    </choose>
+  </select>
+
+  <insert id="insertEmptyRestoreSales" parameterType="java.util.List">
+    INSERT INTO EmptyRestoreSalesData (businessDate, shopCode, shopName, itemCode, itemName, itemPrice, salesAtMorning, salesAtAfternoon, salesAll)
+    VALUES
+    <foreach collection="list" item="data" separator=",">
+      (#{data.saleDate}, #{data.shopCode}, #{data.shopName},#{data.itemCode}, #{data.itemName}, #{data.itemPrice}, #{data.salesAtMorning}, #{data.salesAtAfternoon}, #{data.saleAllDay})
+    </foreach>
+  </insert>
+
+  <delete id="batchDeleteEmptyRestoreSales">
+    ALTER TABLE EmptyRestoreSalesData
+    DELETE WHERE
+    businessDate BETWEEN #{startDate} AND #{endDate}
+    and itemCode = #{itemCode}
+  </delete>
+
+  <select id="selectRestoreSalesDataListByReqVO"
+    resultType="cn.iocoder.yudao.module.erp.controller.admin.forecastSales.vo.staticSales.ErpForecastHisShopItemRespVO">
+    select
+    sale.businessDate as saleDate,
+    item.itemCode as itemCode,
+    item.itemName as itemName,
+    SUM(GREATEST(0, salesAll)) AS saleQty
+    from default.EmptyRestoreSalesData sale
+    INNER JOIN default.Item item ON sale.itemCode = item.itemCode
+    where sale.businessDate between #{reqVO.startDate} and #{reqVO.endDate}
+    group by sale.businessDate, item.itemCode, item.itemName
+    order by sale.businessDate, item.itemCode
+  </select>
+
+</mapper>

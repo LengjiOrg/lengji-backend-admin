@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.materialconvertconfig.MaterialConvertConfigMapper">
+    <sql id="selectRecord">
+        select
+        a.id,
+        a.final_material_code,
+        e.name as finalMaterialName,
+        a.semi_material_code,
+        f.name as semiMaterialName,
+        a.semi_warehouse_no,
+        c.name as semiWarehouseName,
+        a.semi_final_convert_coefficient,
+        a.semi_final_production_gap,
+        b.raw_material_code,
+        g.name as rawMaterialName,
+        b.raw_warehouse_no,
+        d.name as rawWarehouseName,
+        b.raw_final_convert_coefficient,
+        b.raw_semi_convert_coefficient,
+        b.raw_final_production_gap,
+        b.raw_semi_production_gap,
+        a.creator,
+        a.create_time,
+        a.updater,
+        a.update_time
+        from pss_material_convert_config a
+        left join pss_material_raw_convert_config b on a.final_material_code = b.final_material_code and b.deleted = 0
+        left join pss_warehouse c on a.semi_warehouse_no = c.warehouse_no and c.deleted = 0
+        left join pss_warehouse d on b.raw_warehouse_no = d.warehouse_no and d.deleted = 0
+        left join pss_material e on a.final_material_code = e.code and e.deleted = 0
+        left join pss_material f on a.semi_material_code = f.code and f.deleted = 0
+        left join pss_material g on b.raw_material_code = g.code and g.deleted = 0
+        where a.deleted = 0
+        <if test="query.id != null">
+            and a.id = #{query.id}
+        </if>
+        <if test="query.finalMaterialInfo != null and query.finalMaterialInfo != ''">
+            and a.final_material_code like concat('%', #{query.finalMaterialInfo}, '%') or e.name like concat('%', #{query.finalMaterialInfo}, '%')
+        </if>
+        <if test="query.semiMaterialInfo != null and query.semiMaterialInfo != ''">
+            and a.semi_material_code like concat('%', #{query.semiMaterialInfo}, '%') or f.name like concat('%', #{query.semiMaterialInfo}, '%')
+        </if>
+        <if test="query.rawMaterialInfo != null and query.rawMaterialInfo != ''">
+            and b.raw_material_code like concat('%', #{query.rawMaterialInfo}, '%') or g.name like concat('%', #{query.rawMaterialInfo}, '%')
+        </if>
+        <if test="query.semiWarehouseInfo != null and query.semiWarehouseInfo != ''">
+            and a.semi_warehouse_no like concat('%', #{query.semiWarehouseInfo}, '%') or c.name like concat('%', #{query.semiWarehouseInfo}, '%')
+        </if>
+        <if test="query.rawWarehouseInfo != null and query.rawWarehouseInfo != ''">
+            and b.raw_warehouse_no like concat('%', #{query.rawWarehouseInfo}, '%') or d.name like concat('%', #{query.rawWarehouseInfo}, '%')
+        </if>
+        order by a.final_material_code
+    </sql>
+
+    <select id="selectPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.materialconvertconfig.vo.MaterialConvertConfigRespVO">
+        <include refid="selectRecord"/>
+    </select>
+
+    <select id="selectWithoutPage" resultType="cn.iocoder.yudao.module.pss.controller.admin.materialconvertconfig.vo.MaterialConvertConfigRespVO">
+        <include refid="selectRecord"/>
+    </select>
+</mapper>

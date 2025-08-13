@@ -1,0 +1,862 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.iocoder.yudao.module.pss.dal.mysql.distributecheck.DistributeCheckMapper">
+
+    <select id="getDistributeCheckList" resultType="cn.iocoder.yudao.module.pss.controller.admin.distributecheck.vo.DistributeCheckRespVO">
+        select
+        a.type,
+        a.store_code,
+        b.store_name,
+        SUM(COALESCE(a.car_weight, 0)) as car_weight,
+        SUM(COALESCE(a.box_weight, 0)) as box_weight,
+        SUM(COALESCE(a.box_pieces_qty, 0)) as box_pieces_qty,
+        SUM(COALESCE(a.net_weight, 0)) as net_weight
+        from
+        pss_distribute_check a
+        left join pss_store_info b on
+        a.store_code = b.store_code
+        and b.deleted = 0
+        where a.deleted = 0
+        <if test="resultDate != null and resultDate != ''">
+            and a.result_date = #{resultDate}
+        </if>
+        <if test="type != null">
+            and a.type = #{type}
+        </if>
+        <if test="storeCode != null and storeCode != ''">
+            and a.store_code like concat('%', #{storeCode}, '%')
+        </if>
+        <if test="storeName != null and storeName != ''">
+            and b.store_name like concat('%', #{storeName}, '%')
+        </if>
+        group by a.type, a.store_code, b.store_name
+        order by a.type, a.store_code
+    </select>
+
+    <select id="getDistributeProductSummaryWithNine" resultType="cn.iocoder.yudao.module.pss.controller.admin.distributecheck.vo.DistributeProductSummaryRespVO">
+        SELECT
+        productCode,
+        productName,
+        SUM(earlyMorningWeight) AS earlyMorningWeight,
+        SUM(morningWeight) AS morningWeight,
+        SUM(nineWeight) AS nineWeight,
+        SUM(afternoonWeight) AS afternoonWeight,
+        SUM(earlyMorningWeight + morningWeight + nineWeight + afternoonWeight) AS totalWeight,
+        CASE
+        WHEN SUM(earlyMorningWeight + morningWeight + nineWeight + afternoonWeight) = 0 THEN 0
+        ELSE ROUND(SUM(earlyMorningWeight) / SUM(earlyMorningWeight + morningWeight + nineWeight + afternoonWeight) * 100, 2)
+        END AS earlyMorningRatio,
+        CASE
+        WHEN SUM(earlyMorningWeight + morningWeight + nineWeight + afternoonWeight) = 0 THEN 0
+        ELSE ROUND(SUM(morningWeight) / SUM(earlyMorningWeight + morningWeight + nineWeight + afternoonWeight) * 100, 2)
+        END AS morningRatio,
+        CASE
+        WHEN SUM(earlyMorningWeight + morningWeight + nineWeight + afternoonWeight) = 0 THEN 0
+        ELSE ROUND(SUM(nineWeight) / SUM(earlyMorningWeight + morningWeight + nineWeight + afternoonWeight) * 100, 2)
+        END AS nineRatio,
+        CASE
+        WHEN SUM(earlyMorningWeight + morningWeight + nineWeight + afternoonWeight) = 0 THEN 0
+        ELSE ROUND(SUM(afternoonWeight) / SUM(earlyMorningWeight + morningWeight + nineWeight + afternoonWeight) * 100, 2)
+        END AS afternoonRatio
+        FROM
+        (
+        SELECT
+        dl.product_code AS productCode,
+        p.product_name AS productName,
+        COALESCE(SUM(dl.morning_actual_weight), 0) AS earlyMorningWeight,
+        0 AS morningWeight,
+        0 AS nineWeight,
+        0 AS afternoonWeight
+        FROM
+        pss_distribute_nine_result_details dl
+        LEFT JOIN pss_distribute_nine_result dr ON
+        dl.result_no = dr.result_no
+        AND dr.deleted = 0
+        LEFT JOIN pss_distribute_line l ON
+        dl.store_code = l.store_code
+        AND l.type = 1
+        AND l.deleted = 0
+        LEFT JOIN pss_product_info p ON
+        dl.product_code = p.product_code
+        AND p.deleted = 0
+        WHERE
+        l.type = 1
+        AND dl.deleted = 0
+        AND p.sale_proportion = 0
+        AND dr.result_date = #{query.resultDate}
+        GROUP BY
+        dl.product_code,
+        p.product_name
+
+        UNION ALL
+
+        SELECT
+        dl.product_code AS productCode,
+        p.product_name AS productName,
+        0 AS earlyMorningWeight,
+        COALESCE(SUM(dl.morning_actual_weight), 0) AS morningWeight,
+        0 AS nineWeight,
+        0 AS afternoonWeight
+        FROM
+        pss_distribute_nine_result_details dl
+        LEFT JOIN pss_distribute_nine_result dr ON
+        dl.result_no = dr.result_no
+        AND dr.deleted = 0
+        LEFT JOIN pss_distribute_line l ON
+        dl.store_code = l.store_code
+        AND l.type = 2
+        AND l.deleted = 0
+        LEFT JOIN pss_product_info p ON
+        dl.product_code = p.product_code
+        AND p.deleted = 0
+        WHERE
+        l.type = 2
+        AND dl.deleted = 0
+        AND p.sale_proportion = 0
+        AND dr.result_date = #{query.resultDate}
+        GROUP BY
+        dl.product_code,
+        p.product_name
+
+        UNION ALL
+
+        SELECT
+        dl.product_code AS productCode,
+        p.product_name AS productName,
+        0 AS earlyMorningWeight,
+        0 AS morningWeight,
+        0 AS nineWeight,
+        COALESCE(SUM(dl.actual_weight), 0) AS afternoonWeight
+        FROM
+        pss_distribute_afternoon_result_details dl
+        LEFT JOIN pss_distribute_afternoon_result dr ON
+        dl.result_no = dr.result_no
+        AND dr.deleted = 0
+        LEFT JOIN pss_distribute_line l ON
+        dl.store_code = l.store_code
+        AND l.type = 3
+        AND l.deleted = 0
+        LEFT JOIN pss_product_info p ON
+        dl.product_code = p.product_code
+        AND p.deleted = 0
+        WHERE
+        l.type = 3
+        AND dl.deleted = 0
+        AND p.sale_proportion = 0
+        AND dr.result_date = #{query.resultDate}
+        GROUP BY
+        dl.product_code,
+        p.product_name
+
+        UNION ALL
+
+        SELECT
+        dl.product_code AS productCode,
+        p.product_name AS productName,
+        0 AS earlyMorningWeight,
+        0 AS morningWeight,
+        COALESCE(SUM(dl.nine_actual_weight), 0) AS nineWeight,
+        0 AS afternoonWeight
+        FROM
+        pss_distribute_nine_result_details dl
+        LEFT JOIN pss_distribute_nine_result dr ON
+        dl.result_no = dr.result_no
+        AND dr.deleted = 0
+        LEFT JOIN pss_distribute_line l ON
+        dl.store_code = l.store_code
+        AND l.type = 4
+        AND l.deleted = 0
+        LEFT JOIN pss_product_info p ON
+        dl.product_code = p.product_code
+        AND p.deleted = 0
+        WHERE
+        l.type = 4
+        AND dl.deleted = 0
+        AND p.sale_proportion = 0
+        AND dr.result_date = #{query.resultDate}
+        GROUP BY
+        dl.product_code,
+        p.product_name
+        ) combined
+        <where>
+            <if test="query.productCode != null and query.productCode != ''">
+                AND productCode like concat('%', #{query.productCode}, '%')
+            </if>
+            <if test="query.productName != null and query.productName != ''">
+                AND productName like concat('%', #{query.productName}, '%')
+            </if>
+            <if test="query.storeCode != null and query.storeCode != ''">
+                AND storeCode like concat('%', #{query.storeCode}, '%')
+            </if>
+            <if test="query.storeName != null and query.storeName != ''">
+                AND storeName like concat('%', #{query.storeName}, '%')
+            </if>
+        </where>
+        GROUP BY productCode, productName
+        ORDER BY productCode
+    </select>
+
+    <select id="getDistributeProductSummary" resultType="cn.iocoder.yudao.module.pss.controller.admin.distributecheck.vo.DistributeProductSummaryRespVO">
+        SELECT
+        productCode,
+        productName,
+        SUM(earlyMorningWeight) AS earlyMorningWeight,
+        SUM(morningWeight) AS morningWeight,
+        0 AS nineWeight,
+        SUM(afternoonWeight) AS afternoonWeight,
+        SUM(earlyMorningWeight + morningWeight + afternoonWeight) AS totalWeight,
+        CASE
+        WHEN SUM(earlyMorningWeight + morningWeight + afternoonWeight) = 0 THEN 0
+        ELSE ROUND(SUM(earlyMorningWeight) / SUM(earlyMorningWeight + morningWeight + afternoonWeight) * 100, 2)
+        END AS earlyMorningRatio,
+        CASE
+        WHEN SUM(earlyMorningWeight + morningWeight + afternoonWeight) = 0 THEN 0
+        ELSE ROUND(SUM(morningWeight) / SUM(earlyMorningWeight + morningWeight + afternoonWeight) * 100, 2)
+        END AS morningRatio,
+        0 AS nineRatio,
+        CASE
+        WHEN SUM(earlyMorningWeight + morningWeight + afternoonWeight) = 0 THEN 0
+        ELSE ROUND(SUM(afternoonWeight) / SUM(earlyMorningWeight + morningWeight + afternoonWeight) * 100, 2)
+        END AS afternoonRatio
+        FROM
+        (
+        SELECT
+        dl.product_code AS productCode,
+        p.product_name AS productName,
+        COALESCE(SUM(dl.actual_weight), 0) AS earlyMorningWeight,
+        0 AS morningWeight,
+        0 AS afternoonWeight
+        FROM
+        pss_distribute_morning_result_details dl
+        LEFT JOIN pss_distribute_morning_result dr ON
+        dl.result_no = dr.result_no
+        AND dr.deleted = 0
+        LEFT JOIN pss_distribute_line l ON
+        dl.store_code = l.store_code
+        AND l.type = 1
+        AND l.deleted = 0
+        LEFT JOIN pss_product_info p ON
+        dl.product_code = p.product_code
+        AND p.deleted = 0
+        WHERE
+        l.type = 1
+        AND dl.deleted = 0
+        AND p.sale_proportion = 0
+        AND dr.result_date = #{query.resultDate}
+        GROUP BY
+        dl.product_code,
+        p.product_name
+
+        UNION ALL
+
+        SELECT
+        dl.product_code AS productCode,
+        p.product_name AS productName,
+        0 AS earlyMorningWeight,
+        COALESCE(SUM(dl.actual_weight), 0) AS morningWeight,
+        0 AS afternoonWeight
+        FROM
+        pss_distribute_morning_result_details dl
+        LEFT JOIN pss_distribute_morning_result dr ON
+        dl.result_no = dr.result_no
+        AND dr.deleted = 0
+        LEFT JOIN pss_distribute_line l ON
+        dl.store_code = l.store_code
+        AND l.type = 2
+        AND l.deleted = 0
+        LEFT JOIN pss_product_info p ON
+        dl.product_code = p.product_code
+        AND p.deleted = 0
+        WHERE
+        l.type = 2
+        AND dl.deleted = 0
+        AND p.sale_proportion = 0
+        AND dr.result_date = #{query.resultDate}
+        GROUP BY
+        dl.product_code,
+        p.product_name
+
+        UNION ALL
+
+        SELECT
+        dl.product_code AS productCode,
+        p.product_name AS productName,
+        0 AS earlyMorningWeight,
+        0 AS morningWeight,
+        COALESCE(SUM(dl.actual_weight), 0) AS afternoonWeight
+        FROM
+        pss_distribute_afternoon_result_details dl
+        LEFT JOIN pss_distribute_afternoon_result dr ON
+        dl.result_no = dr.result_no
+        AND dr.deleted = 0
+        LEFT JOIN pss_distribute_line l ON
+        dl.store_code = l.store_code
+        AND l.type = 3
+        AND l.deleted = 0
+        LEFT JOIN pss_product_info p ON
+        dl.product_code = p.product_code
+        AND p.deleted = 0
+        WHERE
+        l.type = 3
+        AND dl.deleted = 0
+        AND p.sale_proportion = 0
+        AND dr.result_date = #{query.resultDate}
+        GROUP BY
+        dl.product_code,
+        p.product_name
+        ) combined
+        <where>
+            <if test="query.productCode != null and query.productCode != ''">
+                AND productCode like concat('%', #{query.productCode}, '%')
+            </if>
+            <if test="query.productName != null and query.productName != ''">
+                AND productName like concat('%', #{query.productName}, '%')
+            </if>
+            <if test="query.storeCode != null and query.storeCode != ''">
+                AND storeCode like concat('%', #{query.storeCode}, '%')
+            </if>
+            <if test="query.storeName != null and query.storeName != ''">
+                AND storeName like concat('%', #{query.storeName}, '%')
+            </if>
+        </where>
+        GROUP BY productCode, productName
+        ORDER BY productCode
+    </select>
+
+    <select id="getDistributeStoreSummaryWithNine" resultType="cn.iocoder.yudao.module.pss.controller.admin.distributecheck.vo.DistributeStoreSummaryRespVO">
+        SELECT
+        storeCode,
+        storeName,
+        SUM(earlyMorningAmount + morningAmount + nineAmount) AS morningAmount,
+        SUM(afternoonAmount) AS afternoonAmount,
+        SUM(earlyMorningAmount + morningAmount + nineAmount + afternoonAmount) AS totalAmount
+        FROM (
+        SELECT
+        dl.store_code AS storeCode,
+        i.store_name AS storeName,
+        COALESCE(SUM(dl.morning_actual_weight * p.sale_amount), 0) AS earlyMorningAmount,
+        0 AS morningAmount,
+        0 AS nineAmount,
+        0 AS afternoonAmount
+        FROM pss_distribute_nine_result_details dl
+        INNER JOIN pss_distribute_nine_result dr ON dl.result_no = dr.result_no
+        INNER JOIN pss_distribute_line l ON dl.store_code = l.store_code AND l.type = 1
+        LEFT JOIN pss_product_info p ON dl.product_code = p.product_code
+        LEFT JOIN pss_store_info i ON dl.store_code = i.store_code
+        WHERE dl.deleted = 0
+        AND dr.deleted = 0
+        AND l.deleted = 0
+        AND p.deleted = 0
+        AND i.deleted = 0
+        AND dr.result_date = #{query.resultDate}
+        GROUP BY dl.store_code, i.store_name
+
+        UNION ALL
+
+        SELECT
+        dl.store_code AS storeCode,
+        i.store_name AS storeName,
+        0 AS earlyMorningAmount,
+        COALESCE(SUM(dl.morning_actual_weight * p.sale_amount), 0) AS morningAmount,
+        0 AS nineAmount,
+        0 AS afternoonAmount
+        FROM pss_distribute_nine_result_details dl
+        INNER JOIN pss_distribute_nine_result dr ON dl.result_no = dr.result_no
+        INNER JOIN pss_distribute_line l ON dl.store_code = l.store_code AND l.type = 2
+        LEFT JOIN pss_product_info p ON dl.product_code = p.product_code
+        LEFT JOIN pss_store_info i ON dl.store_code = i.store_code
+        WHERE dl.deleted = 0
+        AND dr.deleted = 0
+        AND l.deleted = 0
+        AND p.deleted = 0
+        AND i.deleted = 0
+        AND dr.result_date = #{query.resultDate}
+        GROUP BY dl.store_code, i.store_name
+
+        UNION ALL
+
+        SELECT
+        dl.store_code AS storeCode,
+        i.store_name AS storeName,
+        0 AS earlyMorningAmount,
+        0 AS morningAmount,
+        COALESCE(SUM(dl.nine_actual_weight * p.sale_amount), 0) AS nineAmount,
+        0 AS afternoonAmount
+        FROM pss_distribute_nine_result_details dl
+        INNER JOIN pss_distribute_nine_result dr ON dl.result_no = dr.result_no
+        INNER JOIN pss_distribute_line l ON dl.store_code = l.store_code AND l.type = 4
+        LEFT JOIN pss_product_info p ON dl.product_code = p.product_code
+        LEFT JOIN pss_store_info i ON dl.store_code = i.store_code
+        WHERE dl.deleted = 0
+        AND dr.deleted = 0
+        AND l.deleted = 0
+        AND p.deleted = 0
+        AND i.deleted = 0
+        AND dr.result_date = #{query.resultDate}
+        GROUP BY dl.store_code, i.store_name
+
+        UNION ALL
+
+        SELECT
+        dl.store_code AS storeCode,
+        i.store_name AS storeName,
+        0 AS earlyMorningAmount,
+        0 AS morningAmount,
+        0 AS nineAmount,
+        COALESCE(SUM(dl.actual_weight * p.sale_amount), 0) AS afternoonAmount
+        FROM pss_distribute_afternoon_result_details dl
+        INNER JOIN pss_distribute_afternoon_result dr ON dl.result_no = dr.result_no
+        INNER JOIN pss_distribute_line l ON dl.store_code = l.store_code AND l.type = 3
+        LEFT JOIN pss_product_info p ON dl.product_code = p.product_code
+        LEFT JOIN pss_store_info i ON dl.store_code = i.store_code
+        WHERE dl.deleted = 0
+        AND dr.deleted = 0
+        AND l.deleted = 0
+        AND p.deleted = 0
+        AND i.deleted = 0
+        AND dr.result_date = #{query.resultDate}
+        GROUP BY dl.store_code, i.store_name
+        ) combined
+        <where>
+            <if test="query.productCode != null and query.productCode != ''">
+                AND productCode like concat('%', #{query.productCode}, '%')
+            </if>
+            <if test="query.productName != null and query.productName != ''">
+                AND productName like concat('%', #{query.productName}, '%')
+            </if>
+            <if test="query.storeCode != null and query.storeCode != ''">
+                AND storeCode like concat('%', #{query.storeCode}, '%')
+            </if>
+            <if test="query.storeName != null and query.storeName != ''">
+                AND storeName like concat('%', #{query.storeName}, '%')
+            </if>
+        </where>
+        GROUP BY storeCode, storeName
+        ORDER BY storeCode
+    </select>
+
+    <select id="getDistributeStoreSummary" resultType="cn.iocoder.yudao.module.pss.controller.admin.distributecheck.vo.DistributeStoreSummaryRespVO">
+        SELECT
+        storeCode,
+        storeName,
+        SUM(earlyMorningAmount + morningAmount) AS morningAmount,
+        SUM(afternoonAmount) AS afternoonAmount,
+        SUM(earlyMorningAmount + morningAmount + afternoonAmount) AS totalAmount
+        FROM (
+        SELECT
+        dl.store_code AS storeCode,
+        i.store_name AS storeName,
+        COALESCE(SUM(dl.actual_weight * p.sale_amount), 0) AS earlyMorningAmount,
+        0 AS morningAmount,
+        0 AS afternoonAmount
+        FROM pss_distribute_morning_result_details dl
+        INNER JOIN pss_distribute_morning_result dr ON dl.result_no = dr.result_no
+        INNER JOIN pss_distribute_line l ON dl.store_code = l.store_code AND l.type = 1
+        LEFT JOIN pss_product_info p ON dl.product_code = p.product_code
+        LEFT JOIN pss_store_info i ON dl.store_code = i.store_code
+        WHERE dl.deleted = 0
+        AND dr.deleted = 0
+        AND l.deleted = 0
+        AND p.deleted = 0
+        AND i.deleted = 0
+        AND dr.result_date = #{query.resultDate}
+        GROUP BY dl.store_code, i.store_name
+
+        UNION ALL
+
+        SELECT
+        dl.store_code AS storeCode,
+        i.store_name AS storeName,
+        0 AS earlyMorningAmount,
+        COALESCE(SUM(dl.actual_weight * p.sale_amount), 0) AS morningAmount,
+        0 AS afternoonAmount
+        FROM pss_distribute_morning_result_details dl
+        INNER JOIN pss_distribute_morning_result dr ON dl.result_no = dr.result_no
+        INNER JOIN pss_distribute_line l ON dl.store_code = l.store_code AND l.type = 2
+        LEFT JOIN pss_product_info p ON dl.product_code = p.product_code
+        LEFT JOIN pss_store_info i ON dl.store_code = i.store_code
+        WHERE dl.deleted = 0
+        AND dr.deleted = 0
+        AND l.deleted = 0
+        AND p.deleted = 0
+        AND i.deleted = 0
+        AND dr.result_date = #{query.resultDate}
+        GROUP BY dl.store_code, i.store_name
+
+        UNION ALL
+
+        SELECT
+        dl.store_code AS storeCode,
+        i.store_name AS storeName,
+        0 AS earlyMorningAmount,
+        0 AS morningAmount,
+        COALESCE(SUM(dl.actual_weight * p.sale_amount), 0) AS afternoonAmount
+        FROM pss_distribute_afternoon_result_details dl
+        INNER JOIN pss_distribute_afternoon_result dr ON dl.result_no = dr.result_no
+        INNER JOIN pss_distribute_line l ON dl.store_code = l.store_code AND l.type = 3
+        LEFT JOIN pss_product_info p ON dl.product_code = p.product_code
+        LEFT JOIN pss_store_info i ON dl.store_code = i.store_code
+        WHERE dl.deleted = 0
+        AND dr.deleted = 0
+        AND l.deleted = 0
+        AND p.deleted = 0
+        AND i.deleted = 0
+        AND dr.result_date = #{query.resultDate}
+        GROUP BY dl.store_code, i.store_name
+        ) combined
+        <where>
+            <if test="query.productCode != null and query.productCode != ''">
+                AND productCode like concat('%', #{query.productCode}, '%')
+            </if>
+            <if test="query.productName != null and query.productName != ''">
+                AND productName like concat('%', #{query.productName}, '%')
+            </if>
+            <if test="query.storeCode != null and query.storeCode != ''">
+                AND storeCode like concat('%', #{query.storeCode}, '%')
+            </if>
+            <if test="query.storeName != null and query.storeName != ''">
+                AND storeName like concat('%', #{query.storeName}, '%')
+            </if>
+        </where>
+        GROUP BY storeCode, storeName
+        ORDER BY storeCode
+    </select>
+
+    <select id="getDistributeBoxSummary" resultType="cn.iocoder.yudao.module.pss.controller.admin.distributecheck.vo.DistributeBoxSummaryRespVO">
+        select
+        *
+        from
+        (
+        <if test="type == 1">
+            with d1 as (
+            select
+            distinct
+            IFNULL(b.depart_sort, 0) as depart_sort,
+            a.store_code,
+            case
+            when a.actual_weight <![CDATA[ < ]]> 15 then 0
+            when a.actual_weight >= 15
+            and a.actual_weight <![CDATA[ <= ]]> 20 then 1
+            when a.actual_weight > 20 then 2
+            else 0
+            end beanBoxNum
+            from
+            pss_distribute_morning_result_details a
+            left join pss_distribute_line b on
+            a.store_code = b.store_code
+            and b.type = 1
+            and b.deleted = 0
+            left join pss_distribute_morning_result c on
+            a.result_no = c.result_no
+            and c.deleted = 0
+            where
+            a.deleted = 0
+            and a.product_code = '10802000'
+            and b.type = 1
+            and c.result_date = #{resultDate}),
+        </if>
+        <if test="type == 2">
+            with d1 as (
+            select
+            distinct
+            IFNULL(b.depart_sort, 0) as depart_sort,
+            a.store_code,
+            case
+            when a.actual_weight <![CDATA[ < ]]> 15 then 0
+            when a.actual_weight >= 15
+            and a.actual_weight <![CDATA[ <= ]]> 20 then 1
+            when a.actual_weight > 20 then 2
+            else 0
+            end beanBoxNum
+            from
+            pss_distribute_morning_result_details a
+            left join pss_distribute_line b on
+            a.store_code = b.store_code
+            and b.type = 2
+            and b.deleted = 0
+            left join pss_distribute_morning_result c on
+            a.result_no = c.result_no
+            and c.deleted = 0
+            where
+            a.deleted = 0
+            and a.product_code = '10802000'
+            and b.type = 2
+            and c.result_date = #{resultDate}),
+        </if>
+        <if test="type == 3">
+            with d1 as (
+            select
+            distinct
+            IFNULL(b.depart_sort, 0) as depart_sort,
+            a.store_code,
+            case
+            when a.actual_weight <![CDATA[ < ]]> 15 then 0
+            when a.actual_weight >= 15
+            and a.actual_weight <![CDATA[ <= ]]> 20 then 1
+            when a.actual_weight > 20 then 2
+            else 0
+            end beanBoxNum
+            from
+            pss_distribute_afternoon_result_details a
+            left join pss_distribute_line b on
+            a.store_code = b.store_code
+            and b.type = 3
+            and b.deleted = 0
+            left join pss_distribute_afternoon_result c on
+            a.result_no = c.result_no
+            and c.deleted = 0
+            where
+            a.deleted = 0
+            and a.product_code = '10802000'
+            and b.type = 3
+            and c.result_date = #{resultDate}),
+        </if>
+        d2 as (
+        select
+        b.depart_sort,
+        a.store_code,
+        COALESCE(sum(a.box_pieces_qty), 0) as boxPiecesQty,
+        COALESCE(sum(a.net_weight), 0) as netWeight
+        from
+        pss_distribute_check a
+        left join pss_distribute_line b on
+        a.type = b.type
+        and a.store_code = b.store_code
+        and b.deleted = 0
+        where
+        a.deleted = 0
+        and a.type = 1
+        group by
+        b.depart_sort,
+        a.store_code),
+        d3 as (
+        select
+        d1.depart_sort,
+        d1.store_code,
+        d1.beanBoxNum,
+        COALESCE(d2.boxPiecesQty, 0) boxPiecesQty,
+        COALESCE(d2.netWeight, 0) netWeight
+        from
+        d1
+        left join d2 on
+        d1.depart_sort = d2.depart_sort
+        and d1.store_code = d2.store_code),
+        d4 as (
+        select
+        depart_sort,
+        sum(beanBoxNum + boxPiecesQty) totalBoxNum,
+        sum(netWeight) totalNetWeight
+        from
+        d3
+        group by
+        d3.depart_sort)
+        select
+        d3.depart_sort,
+        d3.store_code,
+        i.store_name,
+        d3.beanBoxNum,
+        d3.boxPiecesQty,
+        d4.totalBoxNum,
+        d3.netWeight,
+        d4.totalNetWeight
+        from
+        d3
+        left join d4 on
+        d3.depart_sort = d4.depart_sort
+        left join pss_store_info i on
+        d3.store_code = i.store_code
+        and i.deleted = 0) t
+        <where>
+            <if test="departSort != null">
+                AND t.depart_sort = #{departSort}
+            </if>
+            <if test="storeName != null and storeName != ''">
+                AND t.store_name like concat('%', #{storeName}, '%')
+            </if>
+        </where>
+        order by t.depart_sort, t.store_code
+    </select>
+
+    <select id="getDistributeBoxSummaryWithNine" resultType="cn.iocoder.yudao.module.pss.controller.admin.distributecheck.vo.DistributeBoxSummaryRespVO">
+        select
+        *
+        from
+        (
+        <if test="type == 1">
+            with d1 as (
+            select
+            distinct
+            IFNULL(b.depart_sort, 0) as depart_sort,
+            a.store_code,
+            case
+            when a.morning_actual_weight <![CDATA[ < ]]> 15 then 0
+            when a.morning_actual_weight >= 15
+            and a.morning_actual_weight <![CDATA[ <= ]]> 20 then 1
+            when a.morning_actual_weight > 20 then 2
+            else 0
+            end beanBoxNum
+            from
+            pss_distribute_nine_result_details a
+            left join pss_distribute_line b on
+            a.store_code = b.store_code
+            and b.type = 1
+            and b.deleted = 0
+            left join pss_distribute_nine_result c on
+            a.result_no = c.result_no
+            and c.deleted = 0
+            where
+            a.deleted = 0
+            and a.product_code = '10802000'
+            and b.type = 1
+            and c.result_date = #{resultDate}),
+        </if>
+        <if test="type == 2">
+            with d1 as (
+            select
+            distinct
+            IFNULL(b.depart_sort, 0) as depart_sort,
+            a.store_code,
+            case
+            when a.morning_actual_weight <![CDATA[ < ]]> 15 then 0
+            when a.morning_actual_weight >= 15
+            and a.morning_actual_weight <![CDATA[ <= ]]> 20 then 1
+            when a.morning_actual_weight > 20 then 2
+            else 0
+            end beanBoxNum
+            from
+            pss_distribute_nine_result_details a
+            left join pss_distribute_line b on
+            a.store_code = b.store_code
+            and b.type = 2
+            and b.deleted = 0
+            left join pss_distribute_nine_result c on
+            a.result_no = c.result_no
+            and c.deleted = 0
+            where
+            a.deleted = 0
+            and a.product_code = '10802000'
+            and b.type = 2
+            and c.result_date = #{resultDate}),
+        </if>
+        <if test="type == 3">
+            with d1 as (
+            select
+            distinct
+            IFNULL(b.depart_sort, 0) as depart_sort,
+            a.store_code,
+            case
+            when a.actual_weight <![CDATA[ < ]]> 15 then 0
+            when a.actual_weight >= 15
+            and a.actual_weight <![CDATA[ <= ]]> 20 then 1
+            when a.actual_weight > 20 then 2
+            else 0
+            end beanBoxNum
+            from
+            pss_distribute_afternoon_result_details a
+            left join pss_distribute_line b on
+            a.store_code = b.store_code
+            and b.type = 3
+            and b.deleted = 0
+            left join pss_distribute_afternoon_result c on
+            a.result_no = c.result_no
+            and c.deleted = 0
+            where
+            a.deleted = 0
+            and a.product_code = '10802000'
+            and b.type = 3
+            and c.result_date = #{resultDate}),
+        </if>
+        <if test="type == 4">
+            with d1 as (
+            select
+            distinct
+            IFNULL(b.depart_sort, 0) as depart_sort,
+            a.store_code,
+            case
+            when a.nine_actual_weight <![CDATA[ < ]]> 15 then 0
+            when a.nine_actual_weight >= 15
+            and a.nine_actual_weight <![CDATA[ <= ]]> 20 then 1
+            when a.nine_actual_weight > 20 then 2
+            else 0
+            end beanBoxNum
+            from
+            pss_distribute_nine_result_details a
+            left join pss_distribute_line b on
+            a.store_code = b.store_code
+            and b.type = 4
+            and b.deleted = 0
+            left join pss_distribute_nine_result c on
+            a.result_no = c.result_no
+            and c.deleted = 0
+            where
+            a.deleted = 0
+            and a.product_code = '10802000'
+            and b.type = 4
+            and c.result_date = #{resultDate}),
+        </if>
+        d2 as (
+        select
+        b.depart_sort,
+        a.store_code,
+        COALESCE(sum(a.box_pieces_qty), 0) as boxPiecesQty,
+        COALESCE(sum(a.net_weight), 0) as netWeight
+        from
+        pss_distribute_check a
+        left join pss_distribute_line b on
+        a.type = b.type
+        and a.store_code = b.store_code
+        and b.deleted = 0
+        where
+        a.deleted = 0
+        and a.type = 1
+        group by
+        b.depart_sort,
+        a.store_code),
+        d3 as (
+        select
+        d1.depart_sort,
+        d1.store_code,
+        d1.beanBoxNum,
+        COALESCE(d2.boxPiecesQty, 0) boxPiecesQty,
+        COALESCE(d2.netWeight, 0) netWeight
+        from
+        d1
+        left join d2 on
+        d1.depart_sort = d2.depart_sort
+        and d1.store_code = d2.store_code),
+        d4 as (
+        select
+        depart_sort,
+        sum(beanBoxNum + boxPiecesQty) totalBoxNum,
+        sum(netWeight) totalNetWeight
+        from
+        d3
+        group by
+        d3.depart_sort)
+        select
+        d3.depart_sort,
+        d3.store_code,
+        i.store_name,
+        d3.beanBoxNum,
+        d3.boxPiecesQty,
+        d4.totalBoxNum,
+        d3.netWeight,
+        d4.totalNetWeight
+        from
+        d3
+        left join d4 on
+        d3.depart_sort = d4.depart_sort
+        left join pss_store_info i on
+        d3.store_code = i.store_code
+        and i.deleted = 0) t
+        <where>
+            <if test="departSort != null">
+                AND t.depart_sort = #{departSort}
+            </if>
+            <if test="storeName != null and storeName != ''">
+                AND t.store_name like concat('%', #{storeName}, '%')
+            </if>
+        </where>
+        order by t.depart_sort, t.store_code
+    </select>
+</mapper>
